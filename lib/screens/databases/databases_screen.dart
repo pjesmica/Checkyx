@@ -13,9 +13,8 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/info_chip.dart';
 import '../../widgets/progress_bar.dart';
 import '../../widgets/screen_app_bar.dart';
-import '../scanner/scanner_screen.dart';
+import '../workspace/database_workspace_screen.dart';
 import 'create_database_screen.dart';
-import 'database_detail_screen.dart';
 import 'database_settings_screen.dart';
 
 /// Spisak baza. Administrator njima upravlja, kontrolor samo bira bazu i skenira.
@@ -66,14 +65,6 @@ class DatabasesScreen extends StatelessWidget {
   }
 }
 
-void openScanner(BuildContext context, String dbId) {
-  context.read<EventsProvider>().selectEvent(dbId);
-  Navigator.push(
-    context,
-    MaterialPageRoute(builder: (_) => ScannerScreen(dbId: dbId)),
-  );
-}
-
 class _EventCard extends StatelessWidget {
   const _EventCard({required this.event, required this.isAdmin});
 
@@ -85,12 +76,7 @@ class _EventCard extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     switch (action) {
       case 'open':
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => DatabaseDetailScreen(dbId: event.id),
-          ),
-        );
+        openDatabase(context, event.id, tab: 1);
       case 'settings':
         Navigator.push(
           context,
@@ -139,9 +125,7 @@ class _EventCard extends StatelessWidget {
     ].join(' · ');
 
     return AppCard(
-      onTap: isAdmin
-          ? () => _onAction(context, 'open')
-          : () => openScanner(context, event.id),
+      onTap: () => openDatabase(context, event.id),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -197,8 +181,9 @@ class _EventCard extends StatelessWidget {
                 PopupMenuButton<String>(
                   onSelected: (v) => _onAction(context, v),
                   itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'open', child: Text('Otvori / karte')),
-                    PopupMenuItem(value: 'settings', child: Text('Podešavanja')),
+                    PopupMenuItem(value: 'open', child: Text('Kodovi')),
+                    PopupMenuItem(
+                        value: 'settings', child: Text('Podešavanja')),
                     PopupMenuItem(value: 'export', child: Text('Izvezi CSV')),
                     PopupMenuItem(value: 'reset', child: Text('Resetuj karte')),
                     PopupMenuItem(value: 'delete', child: Text('Obriši')),
@@ -259,9 +244,9 @@ class _EventCard extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
-              onPressed: () => openScanner(context, event.id),
+              onPressed: () => openDatabase(context, event.id),
               icon: const Icon(Icons.qr_code_scanner_rounded),
-              label: const Text('OTVORI SKENER'),
+              label: const Text('OTVORI BAZU'),
             ),
           ),
         ],

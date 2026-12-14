@@ -439,7 +439,8 @@ class EventsProvider extends ChangeNotifier {
         blockedReason: '',
       );
     } else {
-      list[i] = t.copyWith(status: TicketStatus.blocked, blockedReason: reason.trim());
+      list[i] = t.copyWith(
+          status: TicketStatus.blocked, blockedReason: reason.trim());
     }
     _commit(ticketsDbId: dbId);
   }
@@ -495,9 +496,8 @@ class EventsProvider extends ChangeNotifier {
     return -1;
   }
 
-  String _gateOf(AppUser u) => u.gate.isNotEmpty
-      ? u.gate
-      : (u.isAdmin ? 'Admin ulaz' : 'Ulaz');
+  String _gateOf(AppUser u) =>
+      u.gate.isNotEmpty ? u.gate : (u.isAdmin ? 'Admin ulaz' : 'Ulaz');
 
   ScanLog _addLog({
     required EventDb event,
@@ -664,20 +664,7 @@ class EventsProvider extends ChangeNotifier {
       return outcome(ScanResult.invalid, details: reason);
     }
 
-    // 2. Samo evidencija: beleži bilo koji kod, bez provere u bazi
-    if (workflow == ServiceWorkflow.recordOnly) {
-      final note = postScan?.note ?? '';
-      log(
-        ScanResult.valid,
-        note.isNotEmpty ? 'Samo evidencija: $note' : 'Zabeleženo u evidenciju',
-      );
-      return outcome(
-        ScanResult.valid,
-        details: 'Kod je zabeležen u evidenciju (samo evidencija).',
-      );
-    }
-
-    // 3. Pronalaženje karte (po barkodu ili po uparenoj narukvici)
+    // 2. Pronalaženje karte (po barkodu ili po uparenoj narukvici)
     final idx = _indexOf(list, barcode);
     if (idx == -1) {
       const d = 'Ovaj barkod ne postoji u izabranoj bazi.';
@@ -692,7 +679,7 @@ class EventsProvider extends ChangeNotifier {
         ticket.scanCount > 0 ? ticket.scanCount : (ticket.isUsed ? 1 : 0);
     final limit = ticket.maxScans > 0 ? ticket.maxScans : 2;
 
-    // 4. Samo provera: ne menja stanje karte
+    // 3. Samo provera: ne menja stanje karte
     if (workflow == ServiceWorkflow.validateOnly) {
       var result = ScanResult.valid;
       var d = 'Karta postoji u bazi i može da uđe (samo provera, ne troši se).';
@@ -719,7 +706,7 @@ class EventsProvider extends ChangeNotifier {
       );
     }
 
-    // 5. Blokirana karta
+    // 4. Blokirana karta
     if (ticket.isBlocked) {
       final d = ticket.blockedReason.isNotEmpty
           ? ticket.blockedReason
@@ -733,7 +720,7 @@ class EventsProvider extends ChangeNotifier {
       );
     }
 
-    // 6. Zaštita od brzog ponovnog skeniranja (anti-passback)
+    // 5. Zaštita od brzog ponovnog skeniranja (anti-passback)
     final cooldownMs = settings.cooldownSeconds * 1000;
     final last = ticket.scannedAt;
     if (cooldownMs > 0 && ticket.isUsed && last != null) {
@@ -741,7 +728,8 @@ class EventsProvider extends ChangeNotifier {
       if (since < cooldownMs) {
         final left = ((cooldownMs - since) / 1000).ceil();
         final ago = (since / 1000).round();
-        final d = 'Skenirano pre $ago s${priorBy.isNotEmpty ? ' ($priorBy)' : ''}. '
+        final d =
+            'Skenirano pre $ago s${priorBy.isNotEmpty ? ' ($priorBy)' : ''}. '
             'Sačekajte još $left s.';
         log(ScanResult.cooldown, 'Cooldown aktivan (još $left s)',
             ticket: ticket);
@@ -765,7 +753,7 @@ class EventsProvider extends ChangeNotifier {
           scannedByName: userName,
         );
 
-    // 7. Višekratna karta i karta za osoblje (neograničeno)
+    // 6. Višekratna karta i karta za osoblje (neograničeno)
     if (ticket.passType.unlimited) {
       final newCount = currentScans + 1;
       final updated = markUsed(newCount);
@@ -788,7 +776,7 @@ class EventsProvider extends ChangeNotifier {
       );
     }
 
-    // 8. Karta sa ograničenim brojem ulazaka
+    // 7. Karta sa ograničenim brojem ulazaka
     if (ticket.passType == PassType.limitedMulti) {
       if (currentScans >= limit) {
         final d = 'Iskorišćeni su svi ulasci ($currentScans od $limit).';
@@ -825,7 +813,7 @@ class EventsProvider extends ChangeNotifier {
       );
     }
 
-    // 9. Jednokratna karta
+    // 8. Jednokratna karta
     if (ticket.isUsed || ticket.scanCount >= 1) {
       if (settings.allowMultipleScans) {
         final newCount = currentScans + 1;
@@ -889,7 +877,8 @@ class EventsProvider extends ChangeNotifier {
     final idx = _indexOf(list, code);
     final now = DateTime.now();
 
-    ValidationOutcome fail(ScanResult r, String d, {Ticket? ticket, String? wristband}) {
+    ValidationOutcome fail(ScanResult r, String d,
+        {Ticket? ticket, String? wristband}) {
       return ValidationOutcome(
         result: r,
         barcode: code,
@@ -1175,7 +1164,10 @@ class EventsProvider extends ChangeNotifier {
   }
 
   static String _csvCell(String v) {
-    if (v.contains(',') || v.contains('"') || v.contains('\n') || v.contains(';')) {
+    if (v.contains(',') ||
+        v.contains('"') ||
+        v.contains('\n') ||
+        v.contains(';')) {
       return '"${v.replaceAll('"', '""')}"';
     }
     return v;
@@ -1239,7 +1231,8 @@ class EventsProvider extends ChangeNotifier {
   }
 
   void _saveEvents() {
-    _prefs.setString(_kEvents, jsonEncode(_events.map((e) => e.toJson()).toList()));
+    _prefs.setString(
+        _kEvents, jsonEncode(_events.map((e) => e.toJson()).toList()));
   }
 
   void _saveLogs() {
@@ -1319,16 +1312,6 @@ class EventsProvider extends ChangeNotifier {
       description: 'Redovno prvenstvo',
       prefix: 'NOVA',
       daysAhead: 7,
-    );
-    _seedEvent(
-      orgId: DemoData.novaId,
-      name: 'Evidencija prisustva',
-      venue: 'Glavni ulaz',
-      description: 'Beleži bilo koji kod, bez provere u bazi.',
-      prefix: 'NOVAE',
-      daysAhead: 0,
-      settings: const EventSettings(workflow: ServiceWorkflow.recordOnly),
-      small: true,
     );
 
     _logs.sort((a, b) => b.scannedAt.compareTo(a.scannedAt));
@@ -1447,8 +1430,8 @@ class EventsProvider extends ChangeNotifier {
       ));
     }
 
-    // Nekoliko već skeniranih karata, da dashboard odmah ima šta da prikaže.
-    if (settings.workflow != ServiceWorkflow.recordOnly && tickets.length > 4) {
+    // Nekoliko već skeniranih karata, da istorija i statistika odmah imaju šta da prikažu.
+    if (tickets.length > 4) {
       final worker = DemoData.logins.firstWhere(
         (d) => d.orgId == orgId && d.role == UserRole.worker,
         orElse: () => DemoData.logins.first,

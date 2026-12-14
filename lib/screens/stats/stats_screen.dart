@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../consts/app_colors.dart';
+import '../../models/event_db.dart';
 import '../../models/scan_log.dart';
 import '../../providers/events_provider.dart';
 import '../../widgets/app_card.dart';
@@ -12,8 +13,12 @@ import '../../widgets/section_title.dart';
 import '../../widgets/stat_card.dart';
 
 /// Statistika jedne baze: ulazi, odnos rezultata i ulazi po satu.
+/// Sa [dbId] prikazuje samo tu bazu (otvara se iz detalja baze),
+/// bez njega se baza bira čipovima (kartica Statistika).
 class StatsScreen extends StatefulWidget {
-  const StatsScreen({super.key});
+  const StatsScreen({super.key, this.dbId});
+
+  final String? dbId;
 
   @override
   State<StatsScreen> createState() => _StatsScreenState();
@@ -39,9 +44,13 @@ class _StatsScreenState extends State<StatsScreen> {
       );
     }
 
-    final selected = events.any((e) => e.id == _dbId)
-        ? _dbId!
-        : (data.activeEvent?.id ?? events.first.id);
+    final fixedId = widget.dbId;
+    final fixed = fixedId != null && events.any((e) => e.id == fixedId);
+    final selected = fixed
+        ? fixedId
+        : events.any((e) => e.id == _dbId)
+            ? _dbId!
+            : (data.activeEvent?.id ?? events.first.id);
     final stats = data.statsOf(selected);
     final logs = data.logs(dbId: selected);
     var valid = 0;
@@ -66,27 +75,23 @@ class _StatsScreenState extends State<StatsScreen> {
     final maxH = hourly.fold<int>(0, (m, v) => v > m ? v : m);
 
     return Scaffold(
-      appBar: screenAppBar(context, title: 'Statistika'),
+      appBar: fixed
+          ? AppBar(title: Text(data.eventById(selected)!.name))
+          : screenAppBar(context, title: 'Statistika'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final e in events)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(e.name),
-                      selected: e.id == selected,
-                      onSelected: (_) => setState(() => _dbId = e.id),
-                    ),
-                  ),
-              ],
+          if (!fixed) ...[
+            _DbSelector(
+              event: data.eventById(selected)!,
+              count: events.length,
+              onTap: () async {
+                final id = await _pickDatabase(context, selected);
+                if (id != null) setState(() => _dbId = id);
+              },
             ),
-          ),
-          const SizedBox(height: 14),
+            const SizedBox(height: 14),
+          ],
           GridView.count(
             crossAxisCount: 2,
             shrinkWrap: true,
@@ -122,7 +127,8 @@ class _StatsScreenState extends State<StatsScreen> {
           ),
           const SectionTitle('Protok', icon: Icons.stacked_line_chart_rounded),
           AppCard(child: ThickProgress(value: stats.progress)),
-          const SectionTitle('Odnos rezultata', icon: Icons.donut_small_rounded),
+          const SectionTitle('Odnos rezultata',
+              icon: Icons.donut_small_rounded),
           AppCard(
             child: totalLogs == 0
                 ? Text(
@@ -240,6 +246,190 @@ class _RatioRow extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           ThickProgress(value: pct, color: color, height: 8),
+        ],
+      ),
+    );
+  }
+}
+
+String _subtitleOf(EventDb e) =>
+    [e.venue, e.eventDate].where((x) => x.trim().isNotEmpty).join(' · ');
+
+/// Kartica sa trenutno izabranom bazom; dodir otvara izbor baze.
+class _DbSelector extends StatelessWidget {
+  const _DbSelector({
+    required this.event,
+    required this.count,
+    required this.onTap,
+  });
+
+  final EventDb event;
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final sub = _subtitleOf(event);
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+      child: Row(
+        children: [
+          Icon(Icons.storage_rounded, color: scheme.primary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  event.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  sub.isEmpty ? 'Ukupno baza: $count' : sub,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            'Promeni',
+            style: TextStyle(
+              color: scheme.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          Icon(Icons.expand_more_rounded, color: scheme.primary),
+        ],
+      ),
+    );
+  }
+}
+
+/// Izbor baze sa pretragom, pogodan i kad baza ima mnogo.
+Future<String?> _pickDatabase(BuildContext context, String selectedId) {
+  return showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (ctx) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+      child: _DbPicker(selectedId: selectedId),
+    ),
+  );
+}
+
+class _DbPicker extends StatefulWidget {
+  const _DbPicker({required this.selectedId});
+
+  final String selectedId;
+
+  @override
+  State<_DbPicker> createState() => _DbPickerState();
+}
+
+class _DbPickerState extends State<_DbPicker> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final data = context.watch<EventsProvider>();
+    final q = _query.trim().toLowerCase();
+    final list = data.events
+        .where(
+          (e) =>
+              q.isEmpty ||
+              e.name.toLowerCase().contains(q) ||
+              e.venue.toLowerCase().contains(q) ||
+              e.eventDate.contains(q),
+        )
+        .toList();
+
+    return SizedBox(
+      height: MediaQuery.of(context).size.height * 0.75,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Izaberi bazu',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                  ),
+                ),
+                Text(
+                  '${data.events.length}',
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: TextField(
+              autofocus: data.events.length > 8,
+              onChanged: (v) => setState(() => _query = v),
+              decoration: const InputDecoration(
+                hintText: 'Pretraži po nazivu, mestu ili datumu',
+                prefixIcon: Icon(Icons.search_rounded),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: list.isEmpty
+                ? const EmptyState(
+                    icon: Icons.search_off_rounded,
+                    title: 'Nema rezultata',
+                  )
+                : ListView.builder(
+                    itemCount: list.length,
+                    itemBuilder: (_, i) {
+                      final e = list[i];
+                      final st = data.statsOf(e.id);
+                      final sub = _subtitleOf(e);
+                      final isSel = e.id == widget.selectedId;
+                      return ListTile(
+                        selected: isSel,
+                        title: Text(
+                          e.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (sub.isNotEmpty)
+                              Text(
+                                sub,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            const SizedBox(height: 6),
+                            ThickProgress(value: st.progress, height: 6),
+                          ],
+                        ),
+                        trailing: isSel
+                            ? Icon(Icons.check_rounded, color: scheme.primary)
+                            : Text('${st.percent}%'),
+                        onTap: () => Navigator.pop(context, e.id),
+                      );
+                    },
+                  ),
+          ),
         ],
       ),
     );

@@ -2,14 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
-import '../dashboard/dashboard_screen.dart';
 import '../databases/databases_screen.dart';
 import '../history/history_screen.dart';
 import '../more/more_screen.dart';
 import '../stats/stats_screen.dart';
 
 /// Glavni ekran sa donjom navigacijom. Kartice zavise od uloge:
-/// administrator: Pregled, Baze, Istorija, Statistika, Još
+/// administrator: Baze, Istorija, Statistika, Još
 /// kontrolor:     Baze, Istorija, Profil
 class RootScreen extends StatefulWidget {
   const RootScreen({super.key});
@@ -31,23 +30,13 @@ class _RootScreenState extends State<RootScreen> {
     final List<NavigationDestination> destinations;
 
     if (isAdmin) {
-      pages = [
-        DashboardScreen(
-          onOpenDatabases: () => _go(1),
-          onOpenHistory: () => _go(2),
-          onOpenStats: () => _go(3),
-        ),
-        const DatabasesScreen(),
-        const HistoryScreen(),
-        const StatsScreen(),
-        const MoreScreen(),
+      pages = const [
+        DatabasesScreen(),
+        HistoryScreen(),
+        StatsScreen(),
+        MoreScreen(),
       ];
       destinations = const [
-        NavigationDestination(
-          icon: Icon(Icons.space_dashboard_outlined),
-          selectedIcon: Icon(Icons.space_dashboard_rounded),
-          label: 'Pregled',
-        ),
         NavigationDestination(
           icon: Icon(Icons.storage_outlined),
           selectedIcon: Icon(Icons.storage_rounded),

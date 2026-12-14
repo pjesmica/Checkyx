@@ -5,17 +5,22 @@ class Organization {
     required this.id,
     required this.name,
     required this.createdAt,
+    this.logoBase64,
   });
 
   final String id;
   final String name;
   final DateTime createdAt;
 
-  Organization copyWith({String? name}) {
+  /// Logo firme (PNG/JPG kodiran u base64), prikazuje se na ekranu skeniranja.
+  final String? logoBase64;
+
+  Organization copyWith({String? name, String? logoBase64, bool clearLogo = false}) {
     return Organization(
       id: id,
       name: name ?? this.name,
       createdAt: createdAt,
+      logoBase64: clearLogo ? null : (logoBase64 ?? this.logoBase64),
     );
   }
 
@@ -23,6 +28,7 @@ class Organization {
         'id': id,
         'name': name,
         'createdAt': createdAt.toIso8601String(),
+        if (logoBase64 != null) 'logo': logoBase64,
       };
 
   factory Organization.fromJson(Map<String, dynamic> json) {
@@ -30,6 +36,7 @@ class Organization {
       id: json['id'] as String,
       name: json['name'] as String,
       createdAt: DateTime.parse(json['createdAt'] as String),
+      logoBase64: json['logo'] as String?,
     );
   }
 }

@@ -226,19 +226,26 @@ class _DatabaseSettingsScreenState extends State<DatabaseSettingsScreen> {
                   ),
                 ),
               ),
-            const SectionTitle('Podrazumevani režim', icon: Icons.tune_rounded),
+            const SectionTitle('Način skeniranja', icon: Icons.tune_rounded),
+            Text(
+              'Važi za sve skenere ove baze. Kontrolori ga ne mogu menjati na kameri.',
+              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5),
+            ),
+            const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
                 for (final m in ScanningMode.values)
-                  ChoiceChip(
-                    avatar: Icon(m.icon, size: 18),
-                    label: Text(m.label),
-                    selected: _s.defaultMode == m,
-                    onSelected: (_) =>
-                        setState(() => _s = _s.copyWith(defaultMode: m)),
-                  ),
+                  if (m != ScanningMode.wristbandPairing ||
+                      _s.wristbandPairingEnabled)
+                    ChoiceChip(
+                      avatar: Icon(m.icon, size: 18),
+                      label: Text(m.label),
+                      selected: _s.defaultMode == m,
+                      onSelected: (_) =>
+                          setState(() => _s = _s.copyWith(defaultMode: m)),
+                    ),
               ],
             ),
             const SizedBox(height: 6),
@@ -252,7 +259,13 @@ class _DatabaseSettingsScreenState extends State<DatabaseSettingsScreen> {
               'Dvokoračno: karta pa narukvica. Karta se tada označava kao iskorišćena.',
               _s.wristbandPairingEnabled,
               (v) => setState(
-                () => _s = _s.copyWith(wristbandPairingEnabled: v),
+                () => _s = _s.copyWith(
+                  wristbandPairingEnabled: v,
+                  defaultMode:
+                      !v && _s.defaultMode == ScanningMode.wristbandPairing
+                          ? ScanningMode.framing
+                          : null,
+                ),
               ),
             ),
             _switch(
@@ -275,7 +288,8 @@ class _DatabaseSettingsScreenState extends State<DatabaseSettingsScreen> {
               _s.allowManualEntry,
               (v) => setState(() => _s = _s.copyWith(allowManualEntry: v)),
             ),
-            const SectionTitle('Rezultat i povratna info', icon: Icons.bolt_rounded),
+            const SectionTitle('Rezultat i povratna info',
+                icon: Icons.bolt_rounded),
             _switch(
               'Automatski nastavi',
               'Rezultat se sam zatvara i skener nastavlja.',
@@ -320,7 +334,8 @@ class _DatabaseSettingsScreenState extends State<DatabaseSettingsScreen> {
               _s.vibrationFeedback,
               (v) => setState(() => _s = _s.copyWith(vibrationFeedback: v)),
             ),
-            const SectionTitle('Pametni filteri', icon: Icons.filter_alt_outlined),
+            const SectionTitle('Pametni filteri',
+                icon: Icons.filter_alt_outlined),
             TextFormField(
               controller: _prefixCtrl,
               decoration: const InputDecoration(
@@ -347,7 +362,8 @@ class _DatabaseSettingsScreenState extends State<DatabaseSettingsScreen> {
                 }
               },
             ),
-            const SectionTitle('Pitanja posle skena', icon: Icons.edit_note_rounded),
+            const SectionTitle('Pitanja posle skena',
+                icon: Icons.edit_note_rounded),
             _switch(
               'Uključi pitanja',
               'Posle uspešnog skena kontrolor popunjava kratku formu.',
@@ -375,8 +391,8 @@ class _DatabaseSettingsScreenState extends State<DatabaseSettingsScreen> {
                 'Broj (npr. koliko osoba ulazi).',
                 p.requireQuantity,
                 (v) => setState(
-                  () => _s =
-                      _s.copyWith(prompts: p.copyWith(requireQuantity: v)),
+                  () =>
+                      _s = _s.copyWith(prompts: p.copyWith(requireQuantity: v)),
                 ),
               ),
               if (p.requireQuantity)

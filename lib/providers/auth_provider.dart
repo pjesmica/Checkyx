@@ -133,6 +133,20 @@ class AuthProvider extends ChangeNotifier {
     return null;
   }
 
+  /// Postavlja logo firme; [bytes] null briše logo.
+  String? setOrganizationLogo(Uint8List? bytes) {
+    final a = _requireAdmin();
+    if (a == null) return 'Nemate dozvolu.';
+    final i = _orgs.indexWhere((o) => o.id == a.orgId);
+    if (i == -1) return 'Firma nije pronađena.';
+    _orgs[i] = bytes == null
+        ? _orgs[i].copyWith(clearLogo: true)
+        : _orgs[i].copyWith(logoBase64: base64Encode(bytes));
+    _save();
+    notifyListeners();
+    return null;
+  }
+
   // ---------------------------------------------------------------- zaposleni
 
   String? addEmployee({

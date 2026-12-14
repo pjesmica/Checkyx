@@ -10,7 +10,7 @@ class ScanLogTile extends StatelessWidget {
 
   final ScanLog log;
 
-  /// Kompaktan prikaz (dashboard): bez opisa.
+  /// Kompaktan prikaz: bez opisa.
   final bool compact;
 
   @override

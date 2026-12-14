@@ -20,9 +20,17 @@ import 'scanner_sheets.dart';
 
 /// Skener ulaza. Rezultat se prikazuje preko celog ekrana.
 class ScannerScreen extends StatefulWidget {
-  const ScannerScreen({super.key, required this.dbId});
+  const ScannerScreen({
+    super.key,
+    required this.dbId,
+    this.returnAfterScan = false,
+  });
 
   final String dbId;
+
+  /// Kad je uključeno, kamera se gasi čim se karta očita, a posle rezultata
+  /// skener se zatvara i vraća na početni ekran baze.
+  final bool returnAfterScan;
 
   @override
   State<ScannerScreen> createState() => _ScannerScreenState();
@@ -52,10 +60,12 @@ class _ScannerScreenState extends State<ScannerScreen> {
   void initState() {
     super.initState();
     final e = context.read<EventsProvider>().eventById(widget.dbId);
-    _mode = _initialMode(e);
+    _mode = _modeFor(e);
   }
 
-  ScanningMode _initialMode(EventDb? e) {
+  /// Režim skeniranja postavlja isključivo admin u podešavanjima baze i važi
+  /// za sve skenere; kontrolor ga ne može menjati sa kamere.
+  ScanningMode _modeFor(EventDb? e) {
     final m = e?.settings.defaultMode ?? ScanningMode.framing;
     if (m == ScanningMode.wristbandPairing &&
         !(e?.settings.wristbandPairingEnabled ?? false)) {
@@ -76,14 +86,6 @@ class _ScannerScreenState extends State<ScannerScreen> {
   void _resetSteps() {
     _pairTicket = null;
     _compareA = null;
-  }
-
-  void _setMode(ScanningMode m) {
-    if (m == _mode) return;
-    setState(() {
-      _mode = m;
-      _resetSteps();
-    });
   }
 
   FeedbackKind _kindOf(ScanResult r) => switch (r) {
@@ -108,12 +110,9 @@ class _ScannerScreenState extends State<ScannerScreen> {
   void _present(ValidationOutcome o, EventSettings s) {
     _feedback(_kindOf(o.result), s);
     _autoTimer?.cancel();
-    var auto = 0;
-    final kiosk = _mode == ScanningMode.kiosk;
-    if (o.autoAdvance || kiosk) {
-      auto = o.screenMs > 0 ? o.screenMs : (kiosk ? 1500 : 0);
-    }
+    final auto = o.autoAdvance ? o.screenMs : 0;
     setState(() => _outcome = o);
+    if (widget.returnAfterScan) _camera.stop();
     if (auto > 0) {
       _autoTimer = Timer(Duration(milliseconds: auto), _next);
     }
@@ -122,6 +121,14 @@ class _ScannerScreenState extends State<ScannerScreen> {
   void _next() {
     _autoTimer?.cancel();
     if (!mounted) return;
+    // Posle rezultata vraćamo se na početni ekran, osim usred
+    // višekoračnog režima (narukvica, A/B) kada čekamo sledeći kod.
+    if (widget.returnAfterScan && !_hasStep) {
+      _outcome = null;
+      Navigator.of(context).pop();
+      return;
+    }
+    if (widget.returnAfterScan) _camera.start();
     setState(() {
       _outcome = null;
       _busy = false;
@@ -140,7 +147,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
   Future<void> _onDetect(BarcodeCapture capture) async {
     if (_busy || _outcome != null) return;
-    final raw = capture.barcodes.isEmpty ? null : capture.barcodes.first.rawValue;
+    final raw =
+        capture.barcodes.isEmpty ? null : capture.barcodes.first.rawValue;
     if (raw == null || raw.trim().isEmpty) return;
     final code = raw.trim();
     final now = DateTime.now();
@@ -186,9 +194,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
     switch (_mode) {
       case ScanningMode.framing:
-      case ScanningMode.kiosk:
         PostScanData? post;
-        if (s.prompts.active && _mode != ScanningMode.kiosk) {
+        if (s.prompts.active) {
           post = await showPostScanSheet(
             context,
             prompts: s.prompts,
@@ -258,8 +265,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
         }
 
       case ScanningMode.batch:
-        final exists =
-            _batch.any((c) => c.toLowerCase() == code.toLowerCase());
+        final exists = _batch.any((c) => c.toLowerCase() == code.toLowerCase());
         if (!exists) {
           _batch.add(code);
           _feedback(FeedbackKind.click, s);
@@ -301,10 +307,13 @@ class _ScannerScreenState extends State<ScannerScreen> {
       );
     }
     final s = event.settings;
-    final modes = [
-      for (final m in ScanningMode.values)
-        if (m != ScanningMode.wristbandPairing || s.wristbandPairingEnabled) m,
-    ];
+    // Ako admin promeni režim dok je skener otvoren, odmah ga primenjujemo.
+    final mode = _modeFor(event);
+    if (mode != _mode) {
+      _mode = mode;
+      _resetSteps();
+      if (mode != ScanningMode.batch) _batch.clear();
+    }
     final outcome = _outcome;
 
     return PopScope(
@@ -341,17 +350,18 @@ class _ScannerScreenState extends State<ScannerScreen> {
                     onFeedback: settings.cycleFeedbackMode,
                   ),
                   const SizedBox(height: 10),
-                  _StepBanner(text: _bannerText(), onCancel: _hasStep ? () => setState(_resetSteps) : null),
+                  _StepBanner(
+                      text: _bannerText(),
+                      onCancel: _hasStep ? () => setState(_resetSteps) : null),
                   const Spacer(),
-                  _BottomPanel(
-                    modes: modes,
-                    mode: _mode,
-                    onMode: _setMode,
-                    manual: s.allowManualEntry,
-                    onManual: _manualEntry,
-                    batchCount: _mode == ScanningMode.batch ? _batch.length : null,
-                    onBatch: _reviewBatch,
-                  ),
+                  if (s.allowManualEntry || _mode == ScanningMode.batch)
+                    _BottomPanel(
+                      manual: s.allowManualEntry,
+                      onManual: _manualEntry,
+                      batchCount:
+                          _mode == ScanningMode.batch ? _batch.length : null,
+                      onBatch: _reviewBatch,
+                    ),
                 ],
               ),
             ),
@@ -359,11 +369,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
               ResultOverlay(
                 outcome: outcome,
                 onNext: _next,
-                autoMs: (outcome.autoAdvance || _mode == ScanningMode.kiosk)
-                    ? (outcome.screenMs > 0
-                        ? outcome.screenMs
-                        : (_mode == ScanningMode.kiosk ? 1500 : 0))
-                    : 0,
+                autoMs: outcome.autoAdvance ? outcome.screenMs : 0,
               ),
           ],
         ),
@@ -385,8 +391,6 @@ class _ScannerScreenState extends State<ScannerScreen> {
         return a == null ? 'Skenirajte kod A' : 'A: $a — skenirajte kod B';
       case ScanningMode.batch:
         return 'Skenirajte kodove, pa pritisnite "Proveri"';
-      case ScanningMode.kiosk:
-        return 'Kiosk: rezultat se sam zatvara';
       case ScanningMode.framing:
         return 'Usmerite kameru na barkod ili QR kod';
     }
@@ -539,18 +543,12 @@ class _StepBanner extends StatelessWidget {
 
 class _BottomPanel extends StatelessWidget {
   const _BottomPanel({
-    required this.modes,
-    required this.mode,
-    required this.onMode,
     required this.manual,
     required this.onManual,
     required this.batchCount,
     required this.onBatch,
   });
 
-  final List<ScanningMode> modes;
-  final ScanningMode mode;
-  final ValueChanged<ScanningMode> onMode;
   final bool manual;
   final VoidCallback onManual;
   final int? batchCount;
@@ -567,37 +565,7 @@ class _BottomPanel extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final m in modes)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      avatar: Icon(
-                        m.icon,
-                        size: 18,
-                        color: m == mode ? Colors.black : Colors.white70,
-                      ),
-                      label: Text(m.label),
-                      selected: m == mode,
-                      showCheckmark: false,
-                      selectedColor: AppColors.brandBright,
-                      backgroundColor: Colors.white12,
-                      side: BorderSide.none,
-                      labelStyle: TextStyle(
-                        color: m == mode ? Colors.black : Colors.white,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      onSelected: (_) => onMode(m),
-                    ),
-                  ),
-              ],
-            ),
-          ),
           if (manual || batchCount != null) ...[
-            const SizedBox(height: 10),
             Row(
               children: [
                 if (manual)
@@ -665,7 +633,8 @@ class _FramePainter extends CustomPainter {
       ..addRect(Offset.zero & size)
       ..addRRect(rect)
       ..fillType = PathFillType.evenOdd;
-    canvas.drawPath(scrim, Paint()..color = Colors.black.withValues(alpha: 0.45));
+    canvas.drawPath(
+        scrim, Paint()..color = Colors.black.withValues(alpha: 0.45));
 
     canvas.drawRRect(
       rect,

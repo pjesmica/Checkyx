@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/app_user.dart';
@@ -7,6 +8,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/confirm_dialog.dart';
+import '../../widgets/org_logo.dart';
 import '../../widgets/screen_app_bar.dart';
 import '../../widgets/section_title.dart';
 import '../integrations/integrations_screen.dart';
@@ -46,6 +48,61 @@ class MoreScreen extends StatelessWidget {
     if (err != null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
     }
+  }
+
+  Future<void> _editLogo(BuildContext context) async {
+    final auth = context.read<AuthProvider>();
+    final hasLogo = auth.organization?.logoBase64 != null;
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: double.infinity,
+            color: Colors.white,
+            padding: const EdgeInsets.all(24),
+            alignment: Alignment.center,
+            child: const OrgLogo(maxHeight: 120),
+          ),
+          ListTile(
+            leading: const Icon(Icons.photo_library_outlined),
+            title: Text(hasLogo ? 'Zameni logo' : 'Izaberi logo iz galerije'),
+            subtitle: const Text('Prikazuje se na belom ekranu za skeniranje'),
+            onTap: () => Navigator.pop(ctx, 'pick'),
+          ),
+          if (hasLogo)
+            ListTile(
+              leading: Icon(Icons.delete_outline,
+                  color: Theme.of(ctx).colorScheme.error),
+              title: const Text('Ukloni logo'),
+              onTap: () => Navigator.pop(ctx, 'remove'),
+            ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
+    if (action == null || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    String? err;
+    if (action == 'remove') {
+      err = auth.setOrganizationLogo(null);
+    } else {
+      try {
+        final file = await ImagePicker().pickImage(
+          source: ImageSource.gallery,
+          maxWidth: 800,
+          maxHeight: 800,
+          imageQuality: 85,
+        );
+        if (file == null) return;
+        err = auth.setOrganizationLogo(await file.readAsBytes());
+      } catch (_) {
+        err = 'Slika nije mogla da se učita.';
+      }
+    }
+    if (err != null) messenger.showSnackBar(SnackBar(content: Text(err)));
   }
 
   @override
@@ -117,6 +174,14 @@ class MoreScreen extends StatelessWidget {
               title: 'Naziv firme',
               subtitle: auth.organization?.name ?? '',
               onTap: () => _rename(context),
+            ),
+            _NavTile(
+              icon: Icons.image_outlined,
+              title: 'Logo firme',
+              subtitle: auth.organization?.logoBase64 == null
+                  ? 'Nije postavljen'
+                  : 'Postavljen',
+              onTap: () => _editLogo(context),
             ),
             _NavTile(
               icon: Icons.groups_outlined,

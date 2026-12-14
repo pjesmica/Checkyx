@@ -21,6 +21,7 @@ dependencies:
   # Skeniranje barkodova kamerom (pinovana verzija, API je stabilan)
   mobile_scanner: 5.2.3
   http: ^1.7.0
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:

@@ -3,19 +3,17 @@ import 'package:flutter/material.dart';
 import 'enum_utils.dart';
 
 /// Šta skeniranje radi sa kartom.
-enum ServiceWorkflow { validateAndRecord, validateOnly, recordOnly }
+enum ServiceWorkflow { validateAndRecord, validateOnly }
 
 extension ServiceWorkflowX on ServiceWorkflow {
   String get label => switch (this) {
         ServiceWorkflow.validateAndRecord => 'Provera i evidencija',
         ServiceWorkflow.validateOnly => 'Samo provera',
-        ServiceWorkflow.recordOnly => 'Samo evidencija',
       };
 
   String get tag => switch (this) {
         ServiceWorkflow.validateAndRecord => 'PROVERA I EVIDENCIJA',
         ServiceWorkflow.validateOnly => 'SAMO PROVERA',
-        ServiceWorkflow.recordOnly => 'SAMO EVIDENCIJA',
       };
 
   String get description => switch (this) {
@@ -23,19 +21,16 @@ extension ServiceWorkflowX on ServiceWorkflow {
           'Standardna kontrola ulaza: proverava kartu u bazi, evidentira ulazak i pamti ko je skenirao.',
         ServiceWorkflow.validateOnly =>
           'Inspekcija: proverava kartu, ali je ne označava kao iskorišćenu.',
-        ServiceWorkflow.recordOnly =>
-          'Evidencija prisustva: beleži bilo koji barkod bez provere u bazi.',
       };
 
   IconData get icon => switch (this) {
         ServiceWorkflow.validateAndRecord => Icons.verified_user_outlined,
         ServiceWorkflow.validateOnly => Icons.search_rounded,
-        ServiceWorkflow.recordOnly => Icons.edit_note_rounded,
       };
 }
 
 /// Način rada skenera.
-enum ScanningMode { framing, wristbandPairing, batch, abCompare, kiosk }
+enum ScanningMode { framing, wristbandPairing, batch, abCompare }
 
 extension ScanningModeX on ScanningMode {
   String get label => switch (this) {
@@ -43,19 +38,17 @@ extension ScanningModeX on ScanningMode {
         ScanningMode.wristbandPairing => 'Narukvice',
         ScanningMode.batch => 'Batch',
         ScanningMode.abCompare => 'A/B',
-        ScanningMode.kiosk => 'Kiosk',
       };
 
   String get description => switch (this) {
-        ScanningMode.framing => 'Jedno skeniranje, pa rezultat preko celog ekrana.',
+        ScanningMode.framing =>
+          'Jedno skeniranje, pa rezultat preko celog ekrana.',
         ScanningMode.wristbandPairing =>
           'Dva koraka: prvo karta, zatim narukvica koja se povezuje sa kartom.',
         ScanningMode.batch =>
           'Brzo skeniranje više kodova u red, pa provera svih odjednom.',
         ScanningMode.abCompare =>
           'Skenira se kod A pa kod B i proverava se da li se poklapaju.',
-        ScanningMode.kiosk =>
-          'Bez dodira: rezultat se sam zatvara i skener odmah nastavlja.',
       };
 
   IconData get icon => switch (this) {
@@ -63,7 +56,6 @@ extension ScanningModeX on ScanningMode {
         ScanningMode.wristbandPairing => Icons.link_rounded,
         ScanningMode.batch => Icons.layers_outlined,
         ScanningMode.abCompare => Icons.compare_arrows_rounded,
-        ScanningMode.kiosk => Icons.visibility_outlined,
       };
 }
 
@@ -335,10 +327,11 @@ class EventSettings {
           ServiceWorkflow.values, json['workflow'] as String?, d.workflow),
       defaultMode: enumFromName(
           ScanningMode.values, json['defaultMode'] as String?, d.defaultMode),
-      wristbandPairingEnabled:
-          (json['wristbandPairingEnabled'] as bool?) ?? d.wristbandPairingEnabled,
-      preventDuplicateWristbands: (json['preventDuplicateWristbands'] as bool?) ??
-          d.preventDuplicateWristbands,
+      wristbandPairingEnabled: (json['wristbandPairingEnabled'] as bool?) ??
+          d.wristbandPairingEnabled,
+      preventDuplicateWristbands:
+          (json['preventDuplicateWristbands'] as bool?) ??
+              d.preventDuplicateWristbands,
       allowMultipleScans:
           (json['allowMultipleScans'] as bool?) ?? d.allowMultipleScans,
       resultScreenMs: (json['resultScreenMs'] as int?) ?? d.resultScreenMs,
@@ -347,7 +340,8 @@ class EventSettings {
       vibrationFeedback:
           (json['vibrationFeedback'] as bool?) ?? d.vibrationFeedback,
       cooldownSeconds: (json['cooldownSeconds'] as int?) ?? d.cooldownSeconds,
-      allowManualEntry: (json['allowManualEntry'] as bool?) ?? d.allowManualEntry,
+      allowManualEntry:
+          (json['allowManualEntry'] as bool?) ?? d.allowManualEntry,
       prompts: prompts is Map<String, dynamic>
           ? PostScanPromptSettings.fromJson(prompts)
           : d.prompts,
