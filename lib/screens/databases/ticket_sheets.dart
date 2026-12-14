@@ -10,6 +10,7 @@ import '../../providers/events_provider.dart';
 import '../../services/import_parser.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/confirm_dialog.dart';
+import '../../widgets/csv_file_card.dart';
 import '../../widgets/info_chip.dart';
 import '../../widgets/pass_type_picker.dart';
 
@@ -39,9 +40,14 @@ Future<void> showAddTicketSheet(BuildContext context, {required String dbId}) {
   return _showSheet(context, _AddTicketSheet(dbId: dbId));
 }
 
-/// Dodavanje više kodova odjednom.
-Future<void> showAppendSheet(BuildContext context, {required String dbId}) {
-  return _showSheet(context, _AppendSheet(dbId: dbId));
+/// Dodavanje više kodova odjednom (nalepljen spisak ili .csv fajl).
+/// Sa [pickCsv] se odmah otvara izbor .csv fajla.
+Future<void> showAppendSheet(
+  BuildContext context, {
+  required String dbId,
+  bool pickCsv = false,
+}) {
+  return _showSheet(context, _AppendSheet(dbId: dbId, pickCsv: pickCsv));
 }
 
 // ============================================================ izmena karte
@@ -426,9 +432,10 @@ class _AddTicketSheetState extends State<_AddTicketSheet> {
 // ============================================================ više kodova
 
 class _AppendSheet extends StatefulWidget {
-  const _AppendSheet({required this.dbId});
+  const _AppendSheet({required this.dbId, this.pickCsv = false});
 
   final String dbId;
+  final bool pickCsv;
 
   @override
   State<_AppendSheet> createState() => _AppendSheetState();
@@ -440,6 +447,17 @@ class _AppendSheetState extends State<_AppendSheet> {
   final _tierCtrl = TextEditingController();
   final _maxCtrl = TextEditingController(text: '2');
   PassType _passType = PassType.single;
+  String? _fileName;
+  String _fileText = '';
+  int _fileCodes = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.pickCsv) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadCsv());
+    }
+  }
 
   @override
   void dispose() {
@@ -447,6 +465,16 @@ class _AppendSheetState extends State<_AppendSheet> {
     _tierCtrl.dispose();
     _maxCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadCsv() async {
+    final picked = await pickCsvWithFeedback(context);
+    if (picked == null || !mounted) return;
+    setState(() {
+      _fileName = picked.name;
+      _fileText = picked.text!;
+      _fileCodes = parseImport(_fileText).valid;
+    });
   }
 
   Future<void> _paste() async {
@@ -466,7 +494,10 @@ class _AppendSheetState extends State<_AppendSheet> {
     final existing = {
       for (final t in data.ticketsOf(widget.dbId)) t.barcode,
     };
-    final preview = parseImport(_codesCtrl.text, existing: existing);
+    final preview = parseImportSources(
+      [_fileText, _codesCtrl.text],
+      existing: existing,
+    );
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
@@ -481,19 +512,43 @@ class _AppendSheetState extends State<_AppendSheet> {
             ),
             const SizedBox(height: 4),
             Text(
-              'Jedan kod po redu. Opciono: kod;kategorija;ime;vrsta;broj ulazaka',
+              'Jedan kod po redu ili .csv fajl. '
+              'Opciono: kod;kategorija;ime;vrsta;broj ulazaka',
               style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5),
             ),
             const SizedBox(height: 14),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
-                onPressed: _paste,
-                icon: const Icon(Icons.content_paste_rounded, size: 18),
-                label: const Text('Nalepi iz clipboard-a'),
-              ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  style:
+                      OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                  onPressed: _loadCsv,
+                  icon: const Icon(Icons.upload_file_rounded, size: 18),
+                  label: const Text('Učitaj .csv'),
+                ),
+                OutlinedButton.icon(
+                  style:
+                      OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                  onPressed: _paste,
+                  icon: const Icon(Icons.content_paste_rounded, size: 18),
+                  label: const Text('Nalepi iz clipboard-a'),
+                ),
+              ],
             ),
+            if (_fileName != null) ...[
+              const SizedBox(height: 12),
+              CsvFileCard(
+                name: _fileName!,
+                codes: _fileCodes,
+                onRemove: () => setState(() {
+                  _fileName = null;
+                  _fileText = '';
+                  _fileCodes = 0;
+                }),
+              ),
+            ],
             const SizedBox(height: 12),
             TextField(
               controller: _codesCtrl,

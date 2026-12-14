@@ -8,6 +8,7 @@ import '../../models/ticket.dart';
 import '../../providers/events_provider.dart';
 import '../../services/import_parser.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/csv_file_card.dart';
 import '../../widgets/pass_type_picker.dart';
 import '../../widgets/section_title.dart';
 
@@ -30,6 +31,9 @@ class _CreateDatabaseScreenState extends State<CreateDatabaseScreen> {
   final _codesCtrl = TextEditingController();
 
   PassType _passType = PassType.single;
+  String? _fileName;
+  String _fileText = '';
+  int _fileCodes = 0;
 
   @override
   void dispose() {
@@ -55,6 +59,16 @@ class _CreateDatabaseScreenState extends State<CreateDatabaseScreen> {
     final mm = picked.month.toString().padLeft(2, '0');
     final dd = picked.day.toString().padLeft(2, '0');
     setState(() => _dateCtrl.text = '${picked.year}-$mm-$dd');
+  }
+
+  Future<void> _loadCsv() async {
+    final picked = await pickCsvWithFeedback(context);
+    if (picked == null || !mounted) return;
+    setState(() {
+      _fileName = picked.name;
+      _fileText = picked.text!;
+      _fileCodes = parseImport(_fileText).valid;
+    });
   }
 
   Future<void> _paste() async {
@@ -141,7 +155,7 @@ class _CreateDatabaseScreenState extends State<CreateDatabaseScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final preview = parseImport(_codesCtrl.text);
+    final preview = parseImportSources([_fileText, _codesCtrl.text]);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Nova baza')),
@@ -212,6 +226,13 @@ class _CreateDatabaseScreenState extends State<CreateDatabaseScreen> {
                 OutlinedButton.icon(
                   style:
                       OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                  onPressed: _loadCsv,
+                  icon: const Icon(Icons.upload_file_rounded, size: 18),
+                  label: const Text('Učitaj .csv'),
+                ),
+                OutlinedButton.icon(
+                  style:
+                      OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
                   onPressed: _paste,
                   icon: const Icon(Icons.content_paste_rounded, size: 18),
                   label: const Text('Nalepi'),
@@ -225,6 +246,18 @@ class _CreateDatabaseScreenState extends State<CreateDatabaseScreen> {
                 ),
               ],
             ),
+            if (_fileName != null) ...[
+              const SizedBox(height: 12),
+              CsvFileCard(
+                name: _fileName!,
+                codes: _fileCodes,
+                onRemove: () => setState(() {
+                  _fileName = null;
+                  _fileText = '';
+                  _fileCodes = 0;
+                }),
+              ),
+            ],
             const SizedBox(height: 12),
             TextField(
               controller: _codesCtrl,

@@ -42,27 +42,101 @@ class ImportPreview {
   int get valid => rows.length;
 }
 
-/// Čita tekst sa jednim kodom po redu. Opcione kolone (odvojene sa ; , ili tab):
+/// Nazivi kolona u zaglavlju CSV-a (mala slova) za svako polje.
+const _barcodeHeaders = {
+  'barcode',
+  'barcodes',
+  'code',
+  'ticket',
+  'ticket_id',
+  'id',
+  'qr',
+  'kod',
+  'barkod',
+};
+const _tierHeaders = {'kategorija', 'category', 'tier'};
+const _holderHeaders = {
+  'ime',
+  'name',
+  'holder',
+  'vlasnik',
+  'ime_vlasnika',
+  'holder_name',
+};
+const _typeHeaders = {'vrsta', 'type', 'pass_type', 'tip'};
+const _maxHeaders = {'broj_ulazaka', 'max_scans', 'max', 'ulazaka'};
+const _notesHeaders = {'napomena', 'notes', 'note'};
+
+/// Deli jedan red na kolone. Delimiter je tab, ; ili , (tim redom, prvi koji
+/// se pojavi van navodnika). Polja pod navodnicima mogu sadržati delimiter,
+/// a "" unutar navodnika je jedan navodnik.
+List<String> splitCsvLine(String line) {
+  String? delimiter;
+  var quoted = false;
+  final found = <String>{};
+  for (var i = 0; i < line.length; i++) {
+    final c = line[i];
+    if (c == '"') {
+      quoted = !quoted;
+    } else if (!quoted && (c == '\t' || c == ';' || c == ',')) {
+      found.add(c);
+    }
+  }
+  for (final d in const ['\t', ';', ',']) {
+    if (found.contains(d)) {
+      delimiter = d;
+      break;
+    }
+  }
+
+  final cells = <String>[];
+  final cell = StringBuffer();
+  quoted = false;
+  for (var i = 0; i < line.length; i++) {
+    final c = line[i];
+    if (quoted) {
+      if (c == '"') {
+        if (i + 1 < line.length && line[i + 1] == '"') {
+          cell.write('"');
+          i++;
+        } else {
+          quoted = false;
+        }
+      } else {
+        cell.write(c);
+      }
+    } else if (c == '"') {
+      quoted = true;
+    } else if (c == delimiter) {
+      cells.add(cell.toString());
+      cell.clear();
+    } else {
+      cell.write(c);
+    }
+  }
+  cells.add(cell.toString());
+  return cells
+      .map((p) => p.trim().replaceAll(RegExp("^'+|'+\$"), '').trim())
+      .toList();
+}
+
+/// Čita tekst sa jednim kodom po redu (zalepljen spisak ili .csv fajl).
+/// Opcione kolone (odvojene sa ; , ili tab):
 /// kod, kategorija, ime vlasnika, vrsta karte, broj ulazaka, napomena.
+/// Ako prvi red ima zaglavlje (npr. barkod,ime,...), kolone se prepoznaju po
+/// nazivu, pa redosled nije bitan i višak kolona se zanemaruje.
 ImportPreview parseImport(String text, {Set<String> existing = const {}}) {
   final lines = text.split(RegExp(r'\r?\n'));
+  final known = {for (final e in existing) e.toLowerCase()};
   final seen = <String>{};
   final rows = <ImportRow>[];
   var duplicates = 0;
   var invalid = 0;
-  var headerHandled = false;
+  var firstLine = true;
 
-  const headerWords = {
-    'barcode',
-    'code',
-    'ticket',
-    'ticket_id',
-    'id',
-    'qr',
-    'barcodes',
-    'kod',
-    'barkod',
-  };
+  // Podrazumevani raspored kolona (bez zaglavlja).
+  var colCode = 0, colTier = 1, colHolder = 2, colType = 3;
+  var colMax = 4, colNotes = 5;
 
   for (var i = 0; i < lines.length; i++) {
     final line = lines[i].trim();
@@ -72,41 +146,41 @@ ImportPreview parseImport(String text, {Set<String> existing = const {}}) {
       continue;
     }
 
-    List<String> parts = [line];
-    if (line.contains('\t')) {
-      parts = line.split('\t');
-    } else if (line.contains(';')) {
-      parts = line.split(';');
-    } else if (line.contains(',')) {
-      parts = line.split(',');
-    }
-    final clean = parts
-        .map((p) => p.trim().replaceAll(RegExp('^["\']+|["\']+\$'), '').trim())
-        .toList();
-    final code = clean.first;
+    final clean = splitCsvLine(line);
 
-    if (!headerHandled &&
-        rows.isEmpty &&
-        headerWords.contains(code.toLowerCase())) {
-      headerHandled = true;
-      continue;
+    if (firstLine) {
+      firstLine = false;
+      final names = clean.map((c) => c.toLowerCase()).toList();
+      final codeIndex = names.indexWhere(_barcodeHeaders.contains);
+      if (codeIndex >= 0) {
+        int find(Set<String> keys) => names.indexWhere(keys.contains);
+        colCode = codeIndex;
+        colTier = find(_tierHeaders);
+        colHolder = find(_holderHeaders);
+        colType = find(_typeHeaders);
+        colMax = find(_maxHeaders);
+        colNotes = find(_notesHeaders);
+        continue;
+      }
     }
-    headerHandled = true;
 
+    String at(int index) =>
+        (index >= 0 && index < clean.length) ? clean[index] : '';
+
+    final code = at(colCode);
     if (code.length < 2) {
       invalid++;
       continue;
     }
-    if (seen.contains(code) || existing.contains(code)) {
+    final key = code.toLowerCase();
+    if (seen.contains(key) || known.contains(key)) {
       duplicates++;
       continue;
     }
-    seen.add(code);
-
-    String at(int index) => index < clean.length ? clean[index] : '';
+    seen.add(key);
 
     PassType? passType;
-    final rawType = at(3).toLowerCase();
+    final rawType = at(colType).toLowerCase();
     if (const ['multipass', 'multi', 'unlimited'].contains(rawType)) {
       passType = PassType.multipass;
     } else if (const ['staff', 'staff_pass', 'crew'].contains(rawType)) {
@@ -118,14 +192,14 @@ ImportPreview parseImport(String text, {Set<String> existing = const {}}) {
       passType = PassType.single;
     }
 
-    final maxScans = int.tryParse(at(4));
+    final maxScans = int.tryParse(at(colMax));
     rows.add(ImportRow(
       barcode: code,
-      tier: at(1),
-      holder: at(2),
+      tier: at(colTier),
+      holder: at(colHolder),
       passType: passType,
       maxScans: (maxScans != null && maxScans > 0) ? maxScans : null,
-      notes: at(5),
+      notes: at(colNotes),
     ));
   }
 
@@ -145,4 +219,30 @@ List<String> generateTestCodes(int count, String prefix) {
     for (var i = 1; i <= count; i++)
       '$p-${tiers[i % tiers.length]}-${(10000 + i).toString().padLeft(6, '0')}',
   ];
+}
+
+/// Čita više izvora (npr. učitan .csv fajl i ručno nalepljen tekst) kao jedan
+/// spisak. Svaki izvor ima svoje zaglavlje; duplikati se traže kroz sve.
+ImportPreview parseImportSources(
+  List<String> texts, {
+  Set<String> existing = const {},
+}) {
+  final known = {...existing};
+  final rows = <ImportRow>[];
+  var total = 0, duplicates = 0, invalid = 0;
+  for (final text in texts) {
+    if (text.trim().isEmpty) continue;
+    final p = parseImport(text, existing: known);
+    rows.addAll(p.rows);
+    known.addAll(p.rows.map((r) => r.barcode));
+    total += p.totalLines;
+    duplicates += p.duplicates;
+    invalid += p.invalid;
+  }
+  return ImportPreview(
+    rows: rows,
+    totalLines: total,
+    duplicates: duplicates,
+    invalid: invalid,
+  );
 }

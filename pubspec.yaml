@@ -24,6 +24,7 @@ dependencies:
   image_picker: ^1.2.4
   # Čitanje NFC kartica (pinovana verzija zbog stabilnog API-ja)
   nfc_manager: ^4.0.0
+  file_picker: ^13.6.3
 
 dev_dependencies:
   flutter_test:

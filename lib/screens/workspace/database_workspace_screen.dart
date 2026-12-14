@@ -184,6 +184,8 @@ class _CodesTabState extends State<_CodesTab> {
     switch (action) {
       case 'append':
         await showAppendSheet(context, dbId: widget.dbId);
+      case 'csv':
+        await showAppendSheet(context, dbId: widget.dbId, pickCsv: true);
       case 'add':
         await showAddTicketSheet(context, dbId: widget.dbId);
       case 'export':
@@ -216,6 +218,7 @@ class _CodesTabState extends State<_CodesTab> {
               onSelected: (v) => _onMenu(v, data),
               itemBuilder: (_) => const [
                 PopupMenuItem(value: 'append', child: Text('Dodaj kodove')),
+                PopupMenuItem(value: 'csv', child: Text('Uvezi CSV fajl')),
                 PopupMenuItem(value: 'add', child: Text('Dodaj jednu kartu')),
                 PopupMenuItem(value: 'export', child: Text('Izvezi CSV')),
               ],
