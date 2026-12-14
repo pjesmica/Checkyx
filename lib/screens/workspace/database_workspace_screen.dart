@@ -61,23 +61,32 @@ class _DatabaseWorkspaceScreenState extends State<DatabaseWorkspaceScreen> {
           _ScannedTab(dbId: widget.dbId),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.qr_code_scanner),
-            label: 'Skeniranje',
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.list),
-            label: 'Kodovi',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.history),
-            label: 'Skenirano',
-          ),
-        ],
+        ),
+        child: NavigationBar(
+          selectedIndex: _index,
+          onDestinationSelected: (i) => setState(() => _index = i),
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.qr_code_scanner),
+              label: 'Skeniranje',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.list),
+              label: 'Kodovi',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.history),
+              label: 'Skenirano',
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -234,7 +243,8 @@ class _CodesTabState extends State<_CodesTab> {
                   )
                 : ListView.separated(
                     itemCount: codes.length,
-                    separatorBuilder: (context, index) => const Divider(height: 1),
+                    separatorBuilder: (context, index) =>
+                        const Divider(height: 1),
                     itemBuilder: (_, i) {
                       final t = codes[i];
                       return ListTile(
@@ -298,7 +308,8 @@ class _ScannedTab extends StatelessWidget {
                 Expanded(
                   child: ListView.separated(
                     itemCount: logs.length,
-                    separatorBuilder: (context, index) => const Divider(height: 1),
+                    separatorBuilder: (context, index) =>
+                        const Divider(height: 1),
                     itemBuilder: (_, i) => _LogRow(log: logs[i]),
                   ),
                 ),

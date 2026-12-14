@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
-/// Debela traka napretka (npr. koliko je ljudi ušlo).
+/// Traka napretka (npr. koliko je ljudi ušlo).
 class ThickProgress extends StatelessWidget {
   const ThickProgress({
     super.key,
     required this.value,
     this.color,
-    this.height = 10,
+    this.height = 6,
   });
 
   final double value;

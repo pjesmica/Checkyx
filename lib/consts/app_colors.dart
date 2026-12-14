@@ -4,52 +4,54 @@ import 'package:flutter/material.dart';
 ///
 /// Zelenu boju brenda menjaš samo ovde (brand / brandBright).
 class AppColors {
-  /// Zelena brenda na beloj pozadini (dugmad, aktivni elementi, linkovi).
-  static const Color brand = Color(0xFF00A650);
+  /// Zelena brenda, iz loga (#00A650), malo zatamnjena da beli tekst na dugmadi bude čitljiv.
+  static const Color brand = Color(0xFF008A45);
 
-  /// Svetla zelena za naglaske (okvir skenera, tamna tema).
-  static const Color brandBright = Color(0xFF00E676);
+  /// Svetlija zelena za crnu pozadinu skenera (okvir, dugme na kameri).
+  static const Color brandBright = Color(0xFF00B85A);
 
-  /// Veoma svetla zelena pozadina (kontejneri, označene stavke).
-  static const Color brandSoft = Color(0xFFE3F8EA);
+  /// Veoma svetla zelena pozadina (označene stavke).
+  static const Color brandSoft = Color(0xFFE2F2E8);
 
   /// Tamna zelena za tekst na svetlozelenoj pozadini.
-  static const Color brandDeep = Color(0xFF005F2E);
+  static const Color brandDeep = Color(0xFF005A2C);
+
+  /// Neutralne boje: topla "papirna" pozadina, mastilo i tanke linije.
+  static const Color paper = Color(0xFFF5F4F0);
+  static const Color ink = Color(0xFF1C1B19);
+  static const Color muted = Color(0xFF6B6862);
+  static const Color line = Color(0xFFE2DFD8);
 
   /// Boje ishoda skeniranja.
-  static const Color success = Color(0xFF00B85C);
-  static const Color danger = Color(0xFFE53935);
-  static const Color warning = Color(0xFFF5A300);
-  static const Color info = Color(0xFF2979FF);
+  static const Color success = Color(0xFF23824F);
+  static const Color danger = Color(0xFFC23B2E);
+  static const Color warning = Color(0xFFB7791F);
+  static const Color info = Color(0xFF2F5D9E);
 
   /// Pozadine ekrana rezultata (preko celog ekrana).
-  static const Color resultValid = Color(0xFF00C853);
-  static const Color resultInvalid = Color(0xFFE53935);
-  static const Color resultBlocked = Color(0xFF8E1B1B);
-  static const Color resultWarning = Color(0xFFFFB300);
-  static const Color resultMatch = Color(0xFF00B0C8);
+  static const Color resultValid = Color(0xFF1F8A4F);
+  static const Color resultInvalid = Color(0xFFC8362A);
+  static const Color resultBlocked = Color(0xFF7A1F1A);
+  static const Color resultWarning = Color(0xFFD9961A);
+  static const Color resultMatch = Color(0xFF1F7F8C);
 
   /// Providna verzija boje (za pozadine znački i ikonica).
-  static Color tint(Color color, [double opacity = 0.14]) =>
+  static Color tint(Color color, [double opacity = 0.10]) =>
       color.withAlpha((opacity * 255).round());
 }
 
-/// Akcentne boje prilagođene temi: na svetloj pozadini tamnije nijanse,
-/// na tamnoj svetlije, da tekst i ikonice uvek imaju dovoljan kontrast.
+/// Akcentne boje (tamnije nijanse, da tekst i ikonice imaju dovoljan kontrast
+/// na svetloj pozadini).
 extension AppSchemeColors on ColorScheme {
-  bool get _isDark => brightness == Brightness.dark;
-
   /// Plava (iskorišćene karte, preostalo, režim skeniranja).
-  Color get info => _isDark ? const Color(0xFF6EA8FF) : const Color(0xFF1E63D6);
+  Color get info => AppColors.info;
 
   /// Narandžasta (upozorenja, duplikati, narukvice).
-  Color get warning =>
-      _isDark ? const Color(0xFFFFB74D) : const Color(0xFFA35F00);
+  Color get warning => const Color(0xFF94600F);
 
   /// Ljubičasta (ponovni ulaz).
-  Color get accentPurple =>
-      _isDark ? const Color(0xFFD59CE3) : const Color(0xFF8E24AA);
+  Color get accentPurple => const Color(0xFF6E3F86);
 
   /// Crvena (blokirano, greške).
-  Color get danger => _isDark ? const Color(0xFFFF6B6B) : AppColors.danger;
+  Color get danger => AppColors.danger;
 }

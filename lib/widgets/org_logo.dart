@@ -57,11 +57,50 @@ class OrgLogo extends StatelessWidget {
             style: const TextStyle(
               color: Colors.black87,
               fontSize: 22,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
       ],
+    );
+  }
+}
+
+/// Mala ikonica firme za gornju traku: ikonica, pa logo, pa znak aplikacije.
+class OrgIcon extends StatelessWidget {
+  const OrgIcon({super.key, this.size = 30});
+
+  final double size;
+
+  static String? _cachedKey;
+  static Uint8List? _cachedBytes;
+
+  static Uint8List? _decode(String? b64) {
+    if (b64 == null || b64.isEmpty) return null;
+    if (b64 != _cachedKey) {
+      _cachedKey = b64;
+      _cachedBytes = base64Decode(b64);
+    }
+    return _cachedBytes;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final org = context.watch<AuthProvider>().organization;
+    final bytes = _decode(org?.iconBase64 ?? org?.logoBase64);
+    if (bytes == null) return BrandMark(size: size);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size * 0.2),
+      child: SizedBox.square(
+        dimension: size,
+        child: Image.memory(
+          bytes,
+          fit: BoxFit.contain,
+          gaplessPlayback: true,
+          filterQuality: FilterQuality.medium,
+          errorBuilder: (context, error, stack) => BrandMark(size: size),
+        ),
+      ),
     );
   }
 }

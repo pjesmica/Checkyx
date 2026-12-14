@@ -72,28 +72,14 @@ class _LoginScreenState extends State<LoginScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Center(
-                      child: Container(
-                        width: 84,
-                        height: 84,
-                        decoration: BoxDecoration(
-                          color: scheme.primary,
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                        child: Icon(
-                          Icons.qr_code_scanner_rounded,
-                          size: 46,
-                          color: scheme.onPrimary,
-                        ),
+                      child: Image.asset(
+                        'assets/checkyx_logo.png',
+                        width: 240,
+                        semanticLabel: 'Checkyx',
+                        filterQuality: FilterQuality.medium,
                       ),
                     ),
                     const SizedBox(height: 20),
-                    Text(
-                      'Checkyx',
-                      textAlign: TextAlign.center,
-                      style: text.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.w800),
-                    ),
-                    const SizedBox(height: 6),
                     Text(
                       'Prijavite se da biste nastavili',
                       textAlign: TextAlign.center,
@@ -144,7 +130,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           ? const SizedBox(
                               height: 22,
                               width: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2.5),
+                              child:
+                                  CircularProgressIndicator(strokeWidth: 2.5),
                             )
                           : const Text('Prijavi se'),
                     ),
@@ -177,7 +164,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ?.copyWith(color: scheme.onSurfaceVariant),
                           ),
                           const SizedBox(height: 8),
-                          for (final account in DemoData.logins)
+                          for (final account in DemoData.shownLogins)
                             InkWell(
                               borderRadius: BorderRadius.circular(10),
                               onTap: () => _fillDemo(account),

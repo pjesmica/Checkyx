@@ -288,7 +288,7 @@ class _DbSelector extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 Text(
@@ -366,7 +366,7 @@ class _DbPickerState extends State<_DbPicker> {
                 const Expanded(
                   child: Text(
                     'Izaberi bazu',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                   ),
                 ),
                 Text(

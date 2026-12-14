@@ -204,7 +204,7 @@ class _ApiCard extends StatelessWidget {
             '$method  $path',
             style: TextStyle(
               fontFamily: 'monospace',
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: scheme.primary,
               fontSize: 13,
             ),

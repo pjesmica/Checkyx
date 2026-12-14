@@ -14,7 +14,8 @@ class EmployeesScreen extends StatelessWidget {
   const EmployeesScreen({super.key});
 
   void _snack(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -100,7 +101,8 @@ class EmployeesScreen extends StatelessWidget {
                       child: Text('Nova lozinka'),
                     ),
                     if (!isMe)
-                      const PopupMenuItem(value: 'delete', child: Text('Obriši')),
+                      const PopupMenuItem(
+                          value: 'delete', child: Text('Obriši')),
                   ],
                 ),
               ],

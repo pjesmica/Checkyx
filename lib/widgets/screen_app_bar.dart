@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
-import 'brand_mark.dart';
+import 'org_logo.dart';
 
 /// Gornja traka ekrana: znak aplikacije, naslov i naziv firme.
 PreferredSizeWidget screenAppBar(
@@ -20,7 +20,7 @@ PreferredSizeWidget screenAppBar(
     title: Row(
       children: [
         if (showBrand) ...[
-          const BrandMark(size: 36),
+          const OrgIcon(size: 30),
           const SizedBox(width: 12),
         ],
         Expanded(
@@ -32,7 +32,11 @@ PreferredSizeWidget screenAppBar(
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.3,
+                ),
               ),
               if (orgName != null)
                 Text(
@@ -41,8 +45,8 @@ PreferredSizeWidget screenAppBar(
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: scheme.primary,
+                    fontWeight: FontWeight.w500,
+                    color: scheme.onSurfaceVariant,
                   ),
                 ),
             ],

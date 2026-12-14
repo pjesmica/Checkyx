@@ -109,7 +109,7 @@ class ResultOverlay extends StatelessWidget {
                             style: const TextStyle(
                               color: fg,
                               fontSize: 34,
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w700,
                               letterSpacing: 0.5,
                             ),
                           ),
@@ -179,7 +179,7 @@ class ResultOverlay extends StatelessWidget {
                       'SLEDEĆI',
                       style: TextStyle(
                         fontSize: 18,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w700,
                         letterSpacing: 1,
                       ),
                     ),

@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../consts/app_colors.dart';
-
 /// Prikaz kada nema podataka (prazna lista, nema rezultata pretrage...).
 class EmptyState extends StatelessWidget {
   const EmptyState({
@@ -24,23 +22,15 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 88,
-              height: 88,
-              decoration: BoxDecoration(
-                color: AppColors.tint(scheme.primary),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, size: 42, color: scheme.primary),
-            ),
-            const SizedBox(height: 16),
+            Icon(icon, size: 36, color: scheme.outline),
+            const SizedBox(height: 12),
             Text(
               title,
               textAlign: TextAlign.center,
               style: Theme.of(context)
                   .textTheme
                   .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700),
+                  ?.copyWith(fontWeight: FontWeight.w600),
             ),
             if (subtitle != null) ...[
               const SizedBox(height: 6),

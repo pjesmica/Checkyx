@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Zaobljena kartica koja se koristi na svim ekranima.
+/// Bela kartica sa tankim okvirom, koristi se na svim ekranima.
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
@@ -16,12 +16,12 @@ class AppCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(16);
+    final radius = BorderRadius.circular(10);
     return Container(
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
+        color: Colors.white,
         borderRadius: radius,
-        border: Border.all(color: scheme.outlineVariant.withAlpha(120)),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Material(
         color: Colors.transparent,

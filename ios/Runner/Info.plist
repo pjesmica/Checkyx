@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>checkyx</string>
+	<string>Checkyx</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -66,5 +66,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NFCReaderUsageDescription</key>
+	<string>Checkyx čita NFC kartice za proveru ulaza.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Checkyx koristi kameru za skeniranje barkodova i QR kodova.</string>
 </dict>
 </plist>

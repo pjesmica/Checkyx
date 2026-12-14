@@ -69,7 +69,7 @@ class _ManualEntryState extends State<_ManualEntry> {
         children: [
           Text(
             widget.title,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 14),
           TextField(
@@ -110,7 +110,8 @@ class _ManualEntryState extends State<_ManualEntry> {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      subtitle: t.holderName.isEmpty ? null : Text(t.holderName),
+                      subtitle:
+                          t.holderName.isEmpty ? null : Text(t.holderName),
                       onTap: () => Navigator.pop(context, t.barcode),
                     ),
                 ],
@@ -119,8 +120,7 @@ class _ManualEntryState extends State<_ManualEntry> {
           ],
           const SizedBox(height: 14),
           FilledButton(
-            onPressed:
-                q.isEmpty ? null : () => Navigator.pop(context, q),
+            onPressed: q.isEmpty ? null : () => Navigator.pop(context, q),
             child: const Text('Proveri kod'),
           ),
         ],
@@ -188,7 +188,7 @@ class _PostScanState extends State<_PostScan> {
         children: [
           const Text(
             'Dodatni podaci',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
           ),
           Text(
             widget.barcode,
@@ -286,7 +286,7 @@ class _BatchReviewState extends State<_BatchReview> {
         children: [
           Text(
             'Batch lista (${codes.length})',
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 10),
           if (codes.isEmpty)

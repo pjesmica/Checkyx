@@ -85,7 +85,9 @@ ImportPreview parseImport(String text, {Set<String> existing = const {}}) {
         .toList();
     final code = clean.first;
 
-    if (!headerHandled && rows.isEmpty && headerWords.contains(code.toLowerCase())) {
+    if (!headerHandled &&
+        rows.isEmpty &&
+        headerWords.contains(code.toLowerCase())) {
       headerHandled = true;
       continue;
     }

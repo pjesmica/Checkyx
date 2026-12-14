@@ -207,7 +207,7 @@ class _DatabaseSettingsScreenState extends State<DatabaseSettingsScreen> {
                             Text(
                               w.label,
                               style: const TextStyle(
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                             Text(

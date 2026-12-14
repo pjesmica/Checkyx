@@ -210,13 +210,15 @@ class _CreateDatabaseScreenState extends State<CreateDatabaseScreen> {
               runSpacing: 8,
               children: [
                 OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                  style:
+                      OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
                   onPressed: _paste,
                   icon: const Icon(Icons.content_paste_rounded, size: 18),
                   label: const Text('Nalepi'),
                 ),
                 OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                  style:
+                      OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
                   onPressed: _generate,
                   icon: const Icon(Icons.auto_awesome_outlined, size: 18),
                   label: const Text('Probni kodovi'),
@@ -231,7 +233,8 @@ class _CreateDatabaseScreenState extends State<CreateDatabaseScreen> {
               onChanged: (_) => setState(() {}),
               style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
               decoration: const InputDecoration(
-                hintText: '1 barkod po redu, npr.\nTICKET-001001\nTICKET-001002\n\n'
+                hintText:
+                    '1 barkod po redu, npr.\nTICKET-001001\nTICKET-001002\n\n'
                     'Opciono: kod;kategorija;ime;vrsta;broj ulazaka',
               ),
             ),
@@ -283,7 +286,7 @@ class _Count extends StatelessWidget {
             '$value',
             style: TextStyle(
               fontSize: 22,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
               color: color ?? scheme.onSurface,
             ),
           ),

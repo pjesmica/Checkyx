@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../consts/demo_data.dart';
+import '../consts/demo_events.dart';
 import '../consts/formatters.dart';
 import '../models/app_user.dart';
 import '../models/event_db.dart';
@@ -1277,42 +1278,16 @@ class EventsProvider extends ChangeNotifier {
 
   // ---------------------------------------------------------------- demo
 
-  /// Demo podaci pri prvom pokretanju: baze za dve probne firme.
+  /// Demo podaci pri prvom pokretanju (lib/consts/demo_events.dart).
   /// Obriši ovu metodu kada se poveže backend.
   void _seedDemo() {
     _events = [];
     _tickets.clear();
     _logs = [];
 
-    _seedEvent(
-      orgId: DemoData.auroraId,
-      name: 'Letnji festival',
-      venue: 'Ušće, Beograd',
-      description: 'Glavna pozornica, dan 1',
-      prefix: 'AUR',
-      daysAhead: 14,
-    );
-    _seedEvent(
-      orgId: DemoData.auroraId,
-      name: 'Koncert sa narukvicama',
-      venue: 'Sava Centar',
-      description: 'Karta se prvo skenira, pa se uparuje sa narukvicom.',
-      prefix: 'AURB',
-      daysAhead: 30,
-      settings: const EventSettings(
-        wristbandPairingEnabled: true,
-        defaultMode: ScanningMode.wristbandPairing,
-      ),
-      small: true,
-    );
-    _seedEvent(
-      orgId: DemoData.novaId,
-      name: 'Košarkaška utakmica',
-      venue: 'Nova Arena',
-      description: 'Redovno prvenstvo',
-      prefix: 'NOVA',
-      daysAhead: 7,
-    );
+    for (final e in demoEvents) {
+      _seedEvent(e);
+    }
 
     _logs.sort((a, b) => b.scannedAt.compareTo(a.scannedAt));
     _saveEvents();
@@ -1322,122 +1297,60 @@ class EventsProvider extends ChangeNotifier {
     }
   }
 
-  void _seedEvent({
-    required String orgId,
-    required String name,
-    required String venue,
-    required String description,
-    required String prefix,
-    required int daysAhead,
-    EventSettings settings = const EventSettings(),
-    bool small = false,
-  }) {
-    const holders = [
-      'Marko Marković',
-      'Ana Jovanović',
-      'Nikola Petrović',
-      'Jelena Đorđević',
-      'Stefan Ilić',
-      'Milica Nikolić',
-      'Petar Stanković',
-      'Teodora Lazić',
-      'Luka Simić',
-      'Sara Pavlović',
-    ];
+  void _seedEvent(DemoEvent spec) {
     final now = DateTime.now();
-    final date = now.add(Duration(days: daysAhead));
+    final date = now.add(Duration(days: spec.daysAhead));
     final dateText =
         '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
     final event = EventDb(
       id: _newId('ev'),
-      orgId: orgId,
-      name: name,
-      venue: venue,
-      description: description,
+      orgId: spec.orgId,
+      name: spec.name,
+      venue: spec.venue,
+      description: spec.description,
       eventDate: dateText,
-      settings: settings,
+      settings: spec.settings,
       createdAt: now,
       updatedAt: now,
     );
 
-    final tickets = <Ticket>[];
-    Ticket make(
-      String code, {
-      PassType type = PassType.single,
-      int max = 1,
-      String tier = 'Standard',
-      String holder = '',
-      TicketStatus status = TicketStatus.unused,
-      String blockedReason = '',
-    }) {
-      return Ticket(
-        id: _newId('tkt'),
-        orgId: orgId,
-        dbId: event.id,
-        barcode: code,
-        passType: type,
-        maxScans: max,
-        tier: tier,
-        holderName: holder,
-        status: status,
-        blockedReason: blockedReason,
-        scanCount: 0,
-        createdAt: now,
-      );
-    }
+    final tickets = <Ticket>[
+      for (var i = 0; i < spec.tickets.length; i++)
+        Ticket(
+          id: _newId('tkt'),
+          orgId: spec.orgId,
+          dbId: event.id,
+          barcode: '${spec.codePrefix}${(i + 1).toString().padLeft(5, '0')}',
+          passType: spec.tickets[i].type,
+          maxScans: spec.tickets[i].maxScans,
+          tier: spec.tickets[i].tier,
+          holderName: spec.tickets[i].holder,
+          notes: spec.tickets[i].notes,
+          status: spec.tickets[i].blockedReason != null
+              ? TicketStatus.blocked
+              : TicketStatus.unused,
+          blockedReason: spec.tickets[i].blockedReason ?? '',
+          createdAt: now,
+        ),
+    ];
 
-    final singles = small ? 8 : 24;
-    for (var i = 1; i <= singles; i++) {
-      tickets.add(make(
-        '$prefix-${i.toString().padLeft(4, '0')}',
-        holder: holders[(i - 1) % holders.length],
-        tier: i % 5 == 0 ? 'Tribina' : 'Standard',
-      ));
-    }
-    if (!small) {
-      for (var i = 1; i <= 3; i++) {
-        tickets.add(make(
-          '$prefix-VIP-${i.toString().padLeft(3, '0')}',
-          type: PassType.multipass,
-          max: 999,
-          tier: 'VIP',
-          holder: holders[(i + 2) % holders.length],
-        ));
-      }
-      for (var i = 1; i <= 3; i++) {
-        tickets.add(make(
-          '$prefix-2D-${i.toString().padLeft(3, '0')}',
-          type: PassType.limitedMulti,
-          max: 2,
-          tier: '2-dnevna',
-          holder: holders[(i + 5) % holders.length],
-        ));
-      }
-      for (var i = 1; i <= 2; i++) {
-        tickets.add(make(
-          '$prefix-CREW-${i.toString().padLeft(2, '0')}',
-          type: PassType.staffPass,
-          max: 999,
-          tier: 'Organizacija',
-        ));
-      }
-      tickets.add(make(
-        '$prefix-BLOCK-001',
-        tier: 'Standard',
-        holder: 'Izgubljena karta',
-        status: TicketStatus.blocked,
-        blockedReason: 'Prijavljena kao izgubljena',
-      ));
-    }
-
-    // Nekoliko već skeniranih karata, da istorija i statistika odmah imaju šta da prikažu.
-    if (tickets.length > 4) {
-      final worker = DemoData.logins.firstWhere(
-        (d) => d.orgId == orgId && d.role == UserRole.worker,
-        orElse: () => DemoData.logins.first,
-      );
-      for (var i = 0; i < 4; i++) {
-        final at = now.subtract(Duration(minutes: 12 + i * 9));
+    // Već skenirane karte (današnji događaji), ravnomerno raspoređene,
+    // skenirali su ih radnici te organizacije redom.
+    final workers = [
+      for (final d in DemoData.logins)
+        if (d.orgId == spec.orgId && d.role == UserRole.worker) d,
+    ];
+    final open = [
+      for (var i = 0; i < tickets.length; i++)
+        if (!tickets[i].isBlocked) i,
+    ];
+    final count = spec.alreadyScanned.clamp(0, open.length);
+    if (count > 0 && workers.isNotEmpty) {
+      final step = open.length / count;
+      for (var k = 0; k < count; k++) {
+        final i = open[(k * step).floor()];
+        final worker = workers[k % workers.length];
+        final at = now.subtract(Duration(seconds: 25 * (count - k) + 40));
         tickets[i] = tickets[i].copyWith(
           status: TicketStatus.used,
           scanCount: 1,
@@ -1447,7 +1360,7 @@ class EventsProvider extends ChangeNotifier {
         );
         _logs.add(ScanLog(
           id: _newId('log'),
-          orgId: orgId,
+          orgId: spec.orgId,
           dbId: event.id,
           eventName: event.name,
           barcode: tickets[i].barcode,
@@ -1456,10 +1369,10 @@ class EventsProvider extends ChangeNotifier {
           userId: 'demo',
           userName: worker.name,
           userEmail: worker.email,
-          gate: 'Ulaz 1',
+          gate: spec.gate,
           workflow: ServiceWorkflow.validateAndRecord,
           mode: ScanningMode.framing,
-          passType: PassType.single,
+          passType: tickets[i].passType,
           scanCount: 1,
           details: 'Karta overena',
         ));

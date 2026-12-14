@@ -69,15 +69,15 @@ class _TicketSheetState extends State<_TicketSheet> {
   @override
   void initState() {
     super.initState();
-    final t = context
-        .read<EventsProvider>()
-        .ticketById(widget.dbId, widget.ticketId);
+    final t =
+        context.read<EventsProvider>().ticketById(widget.dbId, widget.ticketId);
     _codeCtrl = TextEditingController(text: t?.barcode ?? '');
     _holderCtrl = TextEditingController(text: t?.holderName ?? '');
     _tierCtrl = TextEditingController(text: t?.tier ?? '');
     _notesCtrl = TextEditingController(text: t?.notes ?? '');
     _maxCtrl = TextEditingController(
-      text: '${(t != null && t.maxScans >= 2 && t.maxScans < 999) ? t.maxScans : 2}',
+      text:
+          '${(t != null && t.maxScans >= 2 && t.maxScans < 999) ? t.maxScans : 2}',
     );
     _passType = t?.passType ?? PassType.single;
   }
@@ -191,7 +191,7 @@ class _TicketSheetState extends State<_TicketSheet> {
                 const Expanded(
                   child: Text(
                     'Karta',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
                   ),
                 ),
                 InfoChip(label: t.status.label, color: statusColor),
@@ -383,7 +383,7 @@ class _AddTicketSheetState extends State<_AddTicketSheet> {
           children: [
             const Text(
               'Nova karta',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 16),
             TextFormField(
@@ -477,7 +477,7 @@ class _AppendSheetState extends State<_AppendSheet> {
           children: [
             const Text(
               'Dodaj više kodova',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 4),
             Text(
@@ -511,7 +511,7 @@ class _AppendSheetState extends State<_AppendSheet> {
                     'Novih: ${preview.valid}',
                     style: TextStyle(
                       color: scheme.primary,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -547,7 +547,8 @@ class _AppendSheetState extends State<_AppendSheet> {
                         widget.dbId,
                         preview.rows,
                         defaultPassType: _passType,
-                        defaultMaxScans: int.tryParse(_maxCtrl.text.trim()) ?? 2,
+                        defaultMaxScans:
+                            int.tryParse(_maxCtrl.text.trim()) ?? 2,
                         defaultTier: _tierCtrl.text.trim(),
                       );
                       Navigator.pop(context);

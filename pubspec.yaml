@@ -22,12 +22,42 @@ dependencies:
   mobile_scanner: 5.2.3
   http: ^1.7.0
   image_picker: ^1.2.4
+  # Čitanje NFC kartica (pinovana verzija zbog stabilnog API-ja)
+  nfc_manager: ^4.0.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
 
   flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
+
+  assets:
+    - assets/checkyx_logo.png
+    - assets/demo/
+
+# Ikonica aplikacije, pravi se od loga: `flutter pub run flutter_launcher_icons`
+flutter_launcher_icons:
+  image_path: "assets/icon/app_icon.png"
+  android: true
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
+  # Logo je već smešten u bezbednu zonu, pa ne treba dodatna margina.
+  adaptive_icon_foreground_inset: 0
+  ios: true
+  remove_alpha_ios: true
+  web:
+    generate: true
+    image_path: "assets/icon/app_icon.png"
+    background_color: "#FFFFFF"
+    theme_color: "#008A45"
+  windows:
+    generate: true
+    image_path: "assets/icon/app_icon.png"
+    icon_size: 256
+  macos:
+    generate: true
+    image_path: "assets/icon/app_icon.png"

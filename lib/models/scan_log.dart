@@ -143,16 +143,18 @@ class ScanLog {
       gate: (json['gate'] as String?) ?? '',
       workflow: wf == null
           ? null
-          : enumFromName(ServiceWorkflow.values, wf,
-              ServiceWorkflow.validateAndRecord),
+          : enumFromName(
+              ServiceWorkflow.values, wf, ServiceWorkflow.validateAndRecord),
       mode: mode == null
           ? null
           : enumFromName(ScanningMode.values, mode, ScanningMode.framing),
-      passType:
-          pt == null ? null : enumFromName(PassType.values, pt, PassType.single),
+      passType: pt == null
+          ? null
+          : enumFromName(PassType.values, pt, PassType.single),
       scanCount: json['scanCount'] as int?,
       details: (json['details'] as String?) ?? '',
-      postScan: post is Map<String, dynamic> ? PostScanData.fromJson(post) : null,
+      postScan:
+          post is Map<String, dynamic> ? PostScanData.fromJson(post) : null,
       compareA: (json['compareA'] as String?) ?? '',
       compareB: (json['compareB'] as String?) ?? '',
       wristbandCode: (json['wristbandCode'] as String?) ?? '',

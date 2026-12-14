@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// Naslov sekcije (mala velika slova sa zelenom ikonicom).
+/// Naslov sekcije: običan tekst, bez ikonice i bez velikih slova.
+///
+/// [icon] se prihvata zbog postojećih poziva, ali se namerno ne prikazuje.
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.title, {super.key, this.icon, this.trailing});
 
@@ -12,20 +14,17 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 22, 4, 10),
+      padding: const EdgeInsets.fromLTRB(2, 26, 2, 8),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          if (icon != null) ...[
-            Icon(icon, size: 16, color: scheme.primary),
-            const SizedBox(width: 8),
-          ],
           Expanded(
             child: Text(
-              title.toUpperCase(),
-              style: const TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.8,
+              title,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: scheme.onSurfaceVariant,
               ),
             ),
           ),

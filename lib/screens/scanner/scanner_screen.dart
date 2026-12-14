@@ -13,6 +13,7 @@ import '../../models/validation_outcome.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/events_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../../services/nfc_reader.dart';
 import '../../services/scan_feedback.dart';
 import '../../services/webhook_service.dart';
 import 'result_overlay.dart';
@@ -56,11 +57,40 @@ class _ScannerScreenState extends State<ScannerScreen> {
   String? _compareA;
   final List<String> _batch = [];
 
+  // NFC: null = još proveravamo, false = uređaj nema NFC ili je isključen.
+  bool? _nfcAvailable;
+  String? _nfcError;
+
+  bool get _isNfc => _mode == ScanningMode.nfc;
+
   @override
   void initState() {
     super.initState();
     final e = context.read<EventsProvider>().eventById(widget.dbId);
     _mode = _modeFor(e);
+    if (_isNfc) _startNfc();
+  }
+
+  Future<void> _startNfc() async {
+    final ok = await NfcReader.isAvailable();
+    if (!mounted || !_isNfc) return;
+    setState(() {
+      _nfcAvailable = ok;
+      _nfcError = null;
+    });
+    if (!ok) return;
+    try {
+      await NfcReader.start(
+        onCode: (code) {
+          if (mounted) _accept(code);
+        },
+        onError: (msg) {
+          if (mounted) setState(() => _nfcError = msg);
+        },
+      );
+    } catch (e) {
+      if (mounted) setState(() => _nfcError = 'NFC nije moguće pokrenuti.');
+    }
   }
 
   /// Režim skeniranja postavlja isključivo admin u podešavanjima baze i važi
@@ -77,6 +107,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
   @override
   void dispose() {
     _autoTimer?.cancel();
+    if (_isNfc) NfcReader.stop();
     _camera.dispose();
     super.dispose();
   }
@@ -112,7 +143,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
     _autoTimer?.cancel();
     final auto = o.autoAdvance ? o.screenMs : 0;
     setState(() => _outcome = o);
-    if (widget.returnAfterScan) _camera.stop();
+    if (widget.returnAfterScan && !_isNfc) _camera.stop();
     if (auto > 0) {
       _autoTimer = Timer(Duration(milliseconds: auto), _next);
     }
@@ -128,7 +159,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
       Navigator.of(context).pop();
       return;
     }
-    if (widget.returnAfterScan) _camera.start();
+    if (!_isNfc && widget.returnAfterScan) _camera.start();
     setState(() {
       _outcome = null;
       _busy = false;
@@ -150,7 +181,12 @@ class _ScannerScreenState extends State<ScannerScreen> {
     final raw =
         capture.barcodes.isEmpty ? null : capture.barcodes.first.rawValue;
     if (raw == null || raw.trim().isEmpty) return;
-    final code = raw.trim();
+    await _accept(raw.trim());
+  }
+
+  /// Zajedničko za kameru i NFC: odbacuje isti kod pročitan dvaput zaredom.
+  Future<void> _accept(String code) async {
+    if (_busy || _outcome != null) return;
     final now = DateTime.now();
     if (code == _lastCode && now.difference(_lastAt).inMilliseconds < 1500) {
       return;
@@ -194,6 +230,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
     switch (_mode) {
       case ScanningMode.framing:
+      case ScanningMode.nfc:
         PostScanData? post;
         if (s.prompts.active) {
           post = await showPostScanSheet(
@@ -310,9 +347,16 @@ class _ScannerScreenState extends State<ScannerScreen> {
     // Ako admin promeni režim dok je skener otvoren, odmah ga primenjujemo.
     final mode = _modeFor(event);
     if (mode != _mode) {
+      final wasNfc = _isNfc;
       _mode = mode;
       _resetSteps();
       if (mode != ScanningMode.batch) _batch.clear();
+      if (wasNfc && !_isNfc) NfcReader.stop();
+      if (!wasNfc && _isNfc) {
+        _camera.stop();
+        _nfcAvailable = null;
+        _startNfc();
+      }
     }
     final outcome = _outcome;
 
@@ -326,13 +370,21 @@ class _ScannerScreenState extends State<ScannerScreen> {
         body: Stack(
           fit: StackFit.expand,
           children: [
-            MobileScanner(
-              controller: _camera,
-              onDetect: _onDetect,
-              errorBuilder: (context, error, child) =>
-                  _CameraError(message: error.errorDetails?.message),
-            ),
-            const IgnorePointer(child: _FramePainterBox()),
+            if (_isNfc)
+              _NfcWaiting(
+                available: _nfcAvailable,
+                error: _nfcError,
+                onRetry: _startNfc,
+              )
+            else ...[
+              MobileScanner(
+                controller: _camera,
+                onDetect: _onDetect,
+                errorBuilder: (context, error, child) =>
+                    _CameraError(message: error.errorDetails?.message),
+              ),
+              const IgnorePointer(child: _FramePainterBox()),
+            ],
             SafeArea(
               child: Column(
                 children: [
@@ -342,6 +394,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                     torch: _torch,
                     feedback: settings.feedbackMode,
                     onBack: () => Navigator.maybePop(context),
+                    camera: !_isNfc,
                     onTorch: () async {
                       await _camera.toggleTorch();
                       if (mounted) setState(() => _torch = !_torch);
@@ -393,6 +446,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
         return 'Skenirajte kodove, pa pritisnite "Proveri"';
       case ScanningMode.framing:
         return 'Usmerite kameru na barkod ili QR kod';
+      case ScanningMode.nfc:
+        return 'Prislonite NFC karticu uz poleđinu telefona';
     }
   }
 }
@@ -409,8 +464,11 @@ class _TopBar extends StatelessWidget {
     required this.onTorch,
     required this.onSwitch,
     required this.onFeedback,
+    this.camera = true,
   });
 
+  /// Dugmad za blic i promenu kamere prikazuju se samo kad radi kamera.
+  final bool camera;
   final String title;
   final String subtitle;
   final bool torch;
@@ -438,7 +496,7 @@ class _TopBar extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     fontSize: 16,
                   ),
                 ),
@@ -452,14 +510,16 @@ class _TopBar extends StatelessWidget {
             ),
           ),
           _RoundButton(icon: feedback.icon, onTap: onFeedback),
-          const SizedBox(width: 8),
-          _RoundButton(
-            icon: torch ? Icons.flash_on_rounded : Icons.flash_off_rounded,
-            onTap: onTorch,
-            active: torch,
-          ),
-          const SizedBox(width: 8),
-          _RoundButton(icon: Icons.cameraswitch_rounded, onTap: onSwitch),
+          if (camera) ...[
+            const SizedBox(width: 8),
+            _RoundButton(
+              icon: torch ? Icons.flash_on_rounded : Icons.flash_off_rounded,
+              onTap: onTorch,
+              active: torch,
+            ),
+            const SizedBox(width: 8),
+            _RoundButton(icon: Icons.cameraswitch_rounded, onTap: onSwitch),
+          ],
         ],
       ),
     );
@@ -671,7 +731,7 @@ class _CameraError extends StatelessWidget {
             style: TextStyle(
               color: Colors.white,
               fontSize: 18,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 8),
@@ -681,6 +741,90 @@ class _CameraError extends StatelessWidget {
             textAlign: TextAlign.center,
             style: const TextStyle(color: Colors.white70),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Ekran NFC režima: kamera je ugašena, čeka se da se prisloni kartica.
+class _NfcWaiting extends StatelessWidget {
+  const _NfcWaiting({
+    required this.available,
+    required this.error,
+    required this.onRetry,
+  });
+
+  final bool? available;
+  final String? error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final off = available == false;
+    return Container(
+      color: const Color(0xFF141413),
+      alignment: Alignment.center,
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 132,
+            height: 132,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: off ? Colors.white24 : AppColors.brandBright,
+                width: 2,
+              ),
+            ),
+            child: Icon(
+              off ? Icons.portable_wifi_off_rounded : Icons.nfc_rounded,
+              size: 60,
+              color: off ? Colors.white54 : Colors.white,
+            ),
+          ),
+          const SizedBox(height: 24),
+          Text(
+            available == null
+                ? 'Pokrećem NFC…'
+                : off
+                    ? 'NFC nije dostupan'
+                    : 'Prislonite karticu',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            off
+                ? 'Uključite NFC u podešavanjima telefona ili koristite '
+                    '"Ručni unos". Ako telefon nema NFC, admin treba da '
+                    'promeni način skeniranja u podešavanjima baze.'
+                : error ??
+                    'Držite karticu uz poleđinu telefona dok ne zavibrira.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: error != null && !off
+                  ? AppColors.resultWarning
+                  : Colors.white70,
+            ),
+          ),
+          if (off) ...[
+            const SizedBox(height: 20),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.white,
+                backgroundColor: Colors.transparent,
+                side: const BorderSide(color: Colors.white38),
+              ),
+              onPressed: onRetry,
+              child: const Text('Pokušaj ponovo'),
+            ),
+          ],
         ],
       ),
     );

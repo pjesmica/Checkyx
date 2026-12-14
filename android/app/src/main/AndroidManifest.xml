@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- NFC skeniranje karata; telefoni bez NFC-a i dalje mogu da instaliraju aplikaciju. -->
+    <uses-permission android:name="android.permission.NFC" />
+    <uses-feature android:name="android.hardware.nfc" android:required="false" />
     <application
-        android:label="checkyx"
+        android:label="Checkyx"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

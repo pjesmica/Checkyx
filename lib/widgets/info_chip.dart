@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../consts/app_colors.dart';
-
-/// Mala znacka (npr. režim ulaza, uloga korisnika).
+/// Mala oznaka (npr. režim ulaza, uloga korisnika): tekst u tankom okviru.
+///
+/// [icon] se prihvata zbog postojećih poziva, ali se ne prikazuje.
 class InfoChip extends StatelessWidget {
   const InfoChip({super.key, required this.label, this.icon, this.color});
 
@@ -12,29 +12,22 @@ class InfoChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = color ?? Theme.of(context).colorScheme.primary;
+    final scheme = Theme.of(context).colorScheme;
+    final c = color ?? scheme.onSurfaceVariant;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
-        color: AppColors.tint(c),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: c.withValues(alpha: 0.35)),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 14, color: c),
-            const SizedBox(width: 4),
-          ],
-          Text(
-            label,
-            style: TextStyle(
-              color: c,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
+      child: Text(
+        label,
+        style: TextStyle(
+          color: c,
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          height: 1.2,
+        ),
       ),
     );
   }

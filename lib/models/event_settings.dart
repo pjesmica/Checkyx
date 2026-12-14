@@ -30,11 +30,12 @@ extension ServiceWorkflowX on ServiceWorkflow {
 }
 
 /// Način rada skenera.
-enum ScanningMode { framing, wristbandPairing, batch, abCompare }
+enum ScanningMode { framing, nfc, wristbandPairing, batch, abCompare }
 
 extension ScanningModeX on ScanningMode {
   String get label => switch (this) {
         ScanningMode.framing => 'Pojedinačno',
+        ScanningMode.nfc => 'NFC',
         ScanningMode.wristbandPairing => 'Narukvice',
         ScanningMode.batch => 'Batch',
         ScanningMode.abCompare => 'A/B',
@@ -43,6 +44,8 @@ extension ScanningModeX on ScanningMode {
   String get description => switch (this) {
         ScanningMode.framing =>
           'Jedno skeniranje, pa rezultat preko celog ekrana.',
+        ScanningMode.nfc =>
+          'Bez kamere: kontrolor samo prisloni NFC karticu uz telefon.',
         ScanningMode.wristbandPairing =>
           'Dva koraka: prvo karta, zatim narukvica koja se povezuje sa kartom.',
         ScanningMode.batch =>
@@ -53,6 +56,7 @@ extension ScanningModeX on ScanningMode {
 
   IconData get icon => switch (this) {
         ScanningMode.framing => Icons.qr_code_scanner_rounded,
+        ScanningMode.nfc => Icons.nfc_rounded,
         ScanningMode.wristbandPairing => Icons.link_rounded,
         ScanningMode.batch => Icons.layers_outlined,
         ScanningMode.abCompare => Icons.compare_arrows_rounded,

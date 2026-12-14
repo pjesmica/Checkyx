@@ -16,9 +16,12 @@ import '../models/organization.dart';
 /// orgId dolazi iz JWT tokena (nikad od klijenta), a svaka metoda koja menja
 /// naloge proverava da je pozivalac administrator ISTE firme.
 class AuthProvider extends ChangeNotifier {
-  AuthProvider(this._prefs) {
+  /// [demoLogos]: logo i ikonica demo organizacija (base64), po id-u firme.
+  AuthProvider(this._prefs, {this.demoLogos = const {}}) {
     _load();
   }
+
+  final Map<String, ({String logo, String icon})> demoLogos;
 
   final SharedPreferences _prefs;
   static const _kOrgs = 'orgs';
@@ -71,7 +74,8 @@ class AuthProvider extends ChangeNotifier {
     final e = _normalize(email);
     final account = _accounts.where((a) => a.email == e).firstOrNull;
     // Ista poruka za nepostojeći email i pogrešnu lozinku.
-    if (account == null || _hash(password, account.salt) != account.passwordHash) {
+    if (account == null ||
+        _hash(password, account.salt) != account.passwordHash) {
       return 'Pogrešan email ili lozinka.';
     }
     _current = account;
@@ -280,9 +284,17 @@ class AuthProvider extends ChangeNotifier {
   void _seedDemo() {
     final now = DateTime.now();
     _orgs = [
-      Organization(
-          id: DemoData.auroraId, name: DemoData.auroraName, createdAt: now),
-      Organization(id: DemoData.novaId, name: DemoData.novaName, createdAt: now),
+      for (final (id, name) in [
+        (DemoData.arenaId, DemoData.arenaName),
+        (DemoData.snpId, DemoData.snpName),
+      ])
+        Organization(
+          id: id,
+          name: name,
+          createdAt: now,
+          logoBase64: demoLogos[id]?.logo,
+          iconBase64: demoLogos[id]?.icon,
+        ),
     ];
     _accounts = [
       for (final d in DemoData.logins)

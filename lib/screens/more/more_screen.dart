@@ -142,7 +142,7 @@ class MoreScreen extends StatelessWidget {
                             : (user?.email ?? ''),
                         style: const TextStyle(
                           fontSize: 17,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       Text(
@@ -202,28 +202,6 @@ class MoreScreen extends StatelessWidget {
               ),
             ),
           ],
-          const SectionTitle('Izgled', icon: Icons.palette_outlined),
-          SegmentedButton<ThemeMode>(
-            segments: const [
-              ButtonSegment(
-                value: ThemeMode.light,
-                icon: Icon(Icons.light_mode_outlined),
-                label: Text('Svetla'),
-              ),
-              ButtonSegment(
-                value: ThemeMode.dark,
-                icon: Icon(Icons.dark_mode_outlined),
-                label: Text('Tamna'),
-              ),
-              ButtonSegment(
-                value: ThemeMode.system,
-                icon: Icon(Icons.brightness_auto_outlined),
-                label: Text('Sistem'),
-              ),
-            ],
-            selected: {settings.themeMode},
-            onSelectionChanged: (v) => settings.setThemeMode(v.first),
-          ),
           const SectionTitle('Skener', icon: Icons.volume_up_outlined),
           SegmentedButton<FeedbackMode>(
             segments: [
@@ -302,7 +280,7 @@ class _NavTile extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   Text(
                     subtitle,

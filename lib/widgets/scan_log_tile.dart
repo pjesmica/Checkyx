@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../consts/app_colors.dart';
 import '../consts/formatters.dart';
 import '../models/scan_log.dart';
 
@@ -24,14 +23,14 @@ class ScanLogTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Uska obojena crta umesto ikonice u obojenom kvadratu.
           Container(
-            width: 38,
-            height: 38,
+            width: 3,
+            height: compact ? 34 : 50,
             decoration: BoxDecoration(
-              color: AppColors.tint(r.color),
-              borderRadius: BorderRadius.circular(12),
+              color: r.color,
+              borderRadius: BorderRadius.circular(2),
             ),
-            child: Icon(r.icon, color: r.color, size: 21),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -46,14 +45,16 @@ class ScanLogTile extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           fontFamily: 'monospace',
                           fontSize: 14,
                         ),
                       ),
                     ),
                     Text(
-                      compact ? formatTime(log.scannedAt) : formatShort(log.scannedAt),
+                      compact
+                          ? formatTime(log.scannedAt)
+                          : formatShort(log.scannedAt),
                       style: TextStyle(
                         color: scheme.onSurfaceVariant,
                         fontSize: 11.5,
